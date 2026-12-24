@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <filter id="edge" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="11" flood-color="#000" flood-opacity=".5"/></filter>
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" filter="url(#edge)"><line x1="236.5" y1="150" x2="189.8" y2="352" stroke-width="40"/><line x1="402.9" y1="122" x2="356.8" y2="322" stroke-width="40"/>
+      <path d="M236.5 150 L402.9 122 L392.3 168 L225.9 196 Z" fill="#fff" stroke-width="40"/>
+      <g fill="#fff" stroke="none"><ellipse cx="151" cy="366" rx="66" ry="52" transform="rotate(-18 151 366)"/><ellipse cx="311" cy="336" rx="66" ry="52" transform="rotate(-18 311 336)"/></g></g>
+</svg>

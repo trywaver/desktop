@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' waver:; img-src 'self' waver: data: blob:; media-src 'self' waver: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>Waver</title>
+  <script src="core/first-paint.js"></script>
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/base.css" />
+  <link rel="stylesheet" href="styles/shell.css" />
+  <link rel="stylesheet" href="styles/components.css" />
+  <link rel="stylesheet" href="styles/views.css" />
+  <link rel="stylesheet" href="styles/artwork.css" />
+  <link rel="stylesheet" href="styles/stage.css" />
+  <link rel="stylesheet" href="styles/clips.css" />
+  <link rel="stylesheet" href="styles/settings.css" />
+  <link rel="stylesheet" href="styles/wall.css" />
+  <link rel="stylesheet" href="styles/eq.css" />
+  <link rel="stylesheet" href="styles/onboarding.css" />
+  <link rel="stylesheet" href="styles/wordmarks.css" />
+  <link rel="stylesheet" href="styles/taste.css" />
+</head>
+<body>
+  <div id="wall" aria-hidden="true"><div class="wall-img"></div><div class="wall-tint"></div></div>
+
+  <!-- rail de navigation : icônes, déplié par le menu (libellés et playlists) -->
+  <aside class="sidebar" id="sidebar">
+    <div class="rail-top">
+      <button class="nav-item" id="backBtn" data-tip="Retour" aria-label="Retour"><i data-icon="arrowL"></i></button>
+      <span class="rail-brand" id="brandMark" aria-hidden="true"></span>
+    </div>
+
+    <nav class="nav">
+      <a class="nav-item" data-route="search" data-tip="Rechercher" aria-label="Rechercher"><i data-icon="searchLine" data-icon-on="search"></i><span class="nav-label">Rechercher</span></a>
+      <a class="nav-item" data-route="home" data-tip="Accueil" aria-label="Accueil"><i data-icon="homeLine" data-icon-on="home"></i><span class="nav-label">Accueil</span></a>
+      <a class="nav-item" data-route="explore" data-match="explore category" data-tip="Explorer" aria-label="Explorer"><i data-icon="gridLine" data-icon-on="grid"></i><span class="nav-label">Explorer</span></a>
+      <a class="nav-item" data-route="library" data-match="library album artist" data-tip="Bibliothèque" aria-label="Bibliothèque"><i data-icon="libraryLine" data-icon-on="library"></i><span class="nav-label">Bibliothèque</span></a>
+    </nav>
+
+    <nav class="nav">
+      <span class="nav-head">Collection</span>
+      <a class="nav-item" data-route="liked" data-tip="Coups de cœur" aria-label="Coups de cœur"><i data-icon="heart" data-icon-on="heartFill"></i><span class="nav-label">Coups de cœur</span></a>
+      <a class="nav-item" data-route="recent" data-match="recent stats" data-tip="Historique" aria-label="Historique"><i data-icon="clockLine" data-icon-on="clock"></i><span class="nav-label">Historique</span></a>
+      <a class="nav-item" data-route="local" data-tip="Sur cet ordinateur" aria-label="Sur cet ordinateur"><i data-icon="folderLine" data-icon-on="folder"></i><span class="nav-label">Sur cet ordinateur</span></a>
+    </nav>
+
+    <div class="nav-section">
+      <span class="nav-head">Playlists</span>
+      <button class="nav-item add" id="newPlaylist" data-tip="Nouvelle playlist" aria-label="Nouvelle playlist"><i data-icon="plus"></i><span class="nav-label">Nouvelle playlist</span></button>
+      <div class="playlists" id="sidePlaylists"></div>
+    </div>
+
+    <nav class="nav foot">
+      <a class="nav-item" data-route="import" data-tip="Importer" aria-label="Importer"><i data-icon="importLine" data-icon-on="import"></i><span class="nav-label">Importer</span></a>
+      <a class="nav-item" data-route="sound" data-tip="Son" aria-label="Son"><i data-icon="soundLine" data-icon-on="sound"></i><span class="nav-label">Son</span></a>
+      <a class="nav-item me" data-route="settings" data-tip="Réglages" aria-label="Réglages"><span class="avatar" id="meAvatar"></span><span class="nav-label" id="meName">Réglages</span></a>
+    </nav>
+  </aside>
+  <div class="flyout-scrim" id="flyoutScrim"></div>
+  <div class="tooltip" id="railTip"></div>
+
+  <!-- barre du lecteur : transport à gauche, écran au centre, outils à droite -->
+  <header class="topbar" id="dock">
+    <div class="tb-left">
+      <div class="transport">
+        <button class="icon-btn" id="shuffleBtn" title="Aléatoire (S)"><i data-icon="shuffle"></i></button>
+        <button class="icon-btn" id="prevBtn" title="Précédent (Ctrl ←)"><i data-icon="prev"></i></button>
+        <button class="icon-btn play-btn" id="playBtn" title="Lecture / pause (Espace)"><i data-icon="play"></i></button>
+        <button class="icon-btn" id="nextBtn" title="Suivant (Ctrl →)"><i data-icon="next"></i></button>
+        <button class="icon-btn" id="repeatBtn" title="Répéter (R)"><i data-icon="repeat"></i></button>
+      </div>
+    </div>
+
+    <div class="lcd" id="lcd">
+      <button class="lcd-cover" id="dockCover" title="Lecteur plein écran (F)"></button>
+      <div class="lcd-body">
+        <div class="lcd-idle" id="lcdIdle" aria-hidden="true"></div>
+        <div class="lcd-meta" id="dockMeta">
+          <div class="lcd-title" id="dockTitle">Rien en lecture</div>
+          <div class="lcd-artist" id="dockArtist"></div>
+        </div>
+        <div class="lcd-seek">
+          <span class="time num" id="timeCur">0:00</span>
+          <div class="slider seekbar" id="seekBar"><div class="rail"><div class="fill"></div></div><div class="knob"></div><div class="hover-time num" id="hoverTime"></div></div>
+          <span class="time num" id="timeDur">0:00</span>
+        </div>
+      </div>
+      <div class="lcd-side">
+        <span class="lcd-quality" id="dockQuality"></span>
+        <button class="icon-btn xs like-btn" id="likeBtn" title="Coup de cœur"><i data-icon="heart"></i></button>
+        <button class="icon-btn xs" id="lcdMore" title="Plus d’options"><i data-icon="more"></i></button>
+      </div>
+    </div>
+
+    <div class="tb-right">
+      <div class="volume" id="volume">
+        <button class="icon-btn" id="volBtn" title="Volume" aria-expanded="false"><i data-icon="vol"></i></button>
+        <div class="vol-pop">
+          <button class="vol-end" id="muteBtn" title="Muet (M)"><i data-icon="vol"></i></button>
+          <div class="slider volbar" id="volBar"><div class="rail"><div class="fill"></div></div><div class="knob"></div></div>
+          <span class="vol-end" aria-hidden="true"><i data-icon="vol"></i></span>
+        </div>
+      </div>
+      <button class="icon-btn" id="eqBtn" title="Égaliseur" aria-haspopup="dialog"><i data-icon="sliders"></i></button>
+      <button class="icon-btn" id="outBtn" title="Sortie audio"><i data-icon="cast"></i></button>
+      <button class="icon-btn" id="lyricsBtn" title="Paroles (L)"><i data-icon="lyrics"></i></button>
+      <button class="icon-btn" id="queueBtn" title="File d'attente (Q)"><i data-icon="queue"></i></button>
+      <button class="icon-btn" id="miniBtn" title="Mini-lecteur"><i data-icon="mini"></i></button>
+    </div>
+    <div class="tb-controls" id="winControls">
+      <button data-win="minimize" title="Réduire"><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></button>
+      <button data-win="maximize" title="Agrandir"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></button>
+      <button data-win="close" class="close" title="Fermer"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0 0 10"/></svg></button>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="search-bar" id="searchBar">
+      <label class="searchbox" id="searchBox">
+        <i data-icon="search"></i>
+        <input id="search" type="search" placeholder="Rechercher un titre, un artiste, un album" autocomplete="off" spellcheck="false" />
+        <kbd>Ctrl F</kbd>
+      </label>
+      <div class="seg scope" id="searchScope" role="tablist">
+        <button data-scope="online" class="on" role="tab">En ligne</button>
+        <button data-scope="soundcloud" role="tab">SoundCloud</button>
+        <button data-scope="library" role="tab">Ta bibliothèque</button>
+      </div>
+    </div>
+    <div class="view scroller" id="view"></div>
+    <div class="status" id="status" role="status"></div>
+  </main>
+
+  <aside class="panel" id="panel" aria-hidden="true">
+    <div class="panel-head">
+      <div class="seg" id="panelTabs" role="tablist">
+        <button data-tab="queue" class="on" role="tab">File d'attente</button>
+        <button data-tab="lyrics" role="tab">Paroles</button>
+      </div>
+      <button class="icon-btn sm" id="panelClose" title="Fermer le panneau"><i data-icon="close"></i></button>
+    </div>
+    <div class="panel-body scroller" id="panelQueue"></div>
+    <div class="panel-body lyrics compact" id="panelLyrics" hidden></div>
+  </aside>
+
+  <section class="stage" id="stage" aria-hidden="true">
+    <div class="stage-bg" aria-hidden="true">
+      <div class="stage-img" id="stageImg"></div>
+      <canvas class="stage-mesh" id="stageMesh"></canvas>
+      <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
+    </div>
+    <div class="stage-top">
+      <div class="stage-backtab"><button id="stageClose" title="Fermer (Échap)"><svg viewBox="0 0 10 10"><path d="M1.5 3.4 5 6.9l3.5-3.5"/></svg></button></div>
+      <div class="stage-winctl">
+        <button id="stageFull" aria-pressed="false"><svg viewBox="0 0 10 10"><path class="out" d="M.8 3.4V.8h2.6M6.6.8h2.6v2.6M9.2 6.6v2.6H6.6M3.4 9.2H.8V6.6"/><path class="in" d="M3.5.8v2.7H.8M6.5.8v2.7h2.7M9.2 6.5H6.5v2.7M.8 6.5h2.7v2.7"/></svg></button>
+        <button data-win="minimize" title="Réduire"><svg viewBox="0 0 10 10"><path d="M.5 5h9"/></svg></button>
+        <button data-win="maximize" title="Agrandir"><svg viewBox="0 0 10 10"><rect x=".6" y=".6" width="8.8" height="8.8" rx="1.6"/></svg></button>
+        <button data-win="close" class="close" title="Fermer"><svg viewBox="0 0 10 10"><path d="M.8.8l8.4 8.4M9.2.8.8 9.2"/></svg></button>
+      </div>
+      <div class="stage-context" id="stageContext"></div>
+      <div class="lyr-bar" id="lyrBar">
+        <button class="lb-src" id="lyrSrc" title="Source des paroles" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h11M4 17h14"/></svg><span id="lyrSrcName"></span></button>
+        <button id="lyrReload" title="Chercher à nouveau les paroles"><svg class="ico" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg></button>
+        <span class="lb-sep"></span>
+        <div class="lb-sync" id="lyrSync">
+          <button id="lyrSyncMinus" title="Paroles en avance : les retarder de 0,1 s"><svg class="ico" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+          <span class="lb-off" title="Décalage des paroles (double-clic : remettre à zéro)"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M10 2.5h4"/></svg><span id="lyrSyncLabel">0.0s</span></span>
+          <button id="lyrSyncPlus" title="Paroles en retard : les avancer de 0,1 s"><svg class="ico" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+        </div>
+        <span class="lb-sep"></span>
+        <button id="lyrReport" title="Paroles incorrectes : essayer une autre source"><svg class="ico" viewBox="0 0 24 24"><path d="M12 4 3 19.5h18L12 4z"/><path d="M12 10.5v4M12 17.2v.01"/></svg></button>
+        <button id="lyrShare" title="Partager les paroles"><svg class="ico" viewBox="0 0 24 24"><path d="M12 15V4M8 7.5 12 3.5l4 4"/><path d="M6.5 11H6a1.5 1.5 0 0 0-1.5 1.5V19A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-6.5A1.5 1.5 0 0 0 18 11h-.5"/></svg></button>
+        <div class="lb-pop" id="lyrPop" role="menu" hidden></div>
+      </div>
+      <span class="stage-spacer"></span>
+    </div>
+    <div class="stage-body">
+      <div class="stage-left">
+        <div class="stage-cover3d" id="stageCover3d"><span class="stage-shadow"></span><div class="stage-tilt" id="stageTilt"><div class="stage-cover" id="stageCover"></div><span class="stage-glare"><i></i></span></div></div>
+        <div class="stage-head">
+          <div class="stage-meta" id="stageMeta">
+            <div class="stage-title" id="stageTitle"></div>
+            <div class="stage-artist" id="stageArtist"></div>
+          </div>
+          <button class="stage-like" id="stLike" title="Ajouter aux coups de cœur"><i data-icon="heart"></i></button>
+        </div>
+        <!-- barre de lecture : qualité, progression, puis volume · plus · transport · paroles sur une seule ligne -->
+        <div class="stage-player">
+          <div class="stage-format" id="stageFormat"></div>
+          <div class="stage-seek">
+            <span class="num" id="stTimeCur">0:00</span>
+            <div class="slider seekbar" id="stSeek"><div class="rail"><div class="fill"></div></div></div>
+            <span class="num" id="stTimeDur">0:00</span>
+          </div>
+          <div class="stage-ctl">
+            <div class="stage-vol">
+              <button class="st-btn" id="stMute" title="Muet (M)"><i data-icon="st-vol"></i></button>
+              <div class="slider" id="stVol"><div class="rail"><div class="fill"></div></div></div>
+            </div>
+            <button class="st-btn" id="stMore" title="Plus d’options" aria-haspopup="menu"><i data-icon="st-more"></i></button>
+            <button class="st-btn st-mode" id="stShuffle" title="Aléatoire"><i data-icon="shuffle"></i></button>
+            <button class="st-btn st-key" id="stPrev" title="Précédent"><i data-icon="st-prev"></i></button>
+            <button class="st-btn st-key st-play" id="stPlay" title="Lecture / pause"><i data-icon="st-play"></i></button>
+            <button class="st-btn st-key" id="stNext" title="Suivant"><i data-icon="st-next"></i></button>
+            <button class="st-btn st-mode" id="stRepeat" title="Répéter"><i data-icon="repeat"></i></button>
+            <button class="st-btn" id="stLyrics" title="Masquer les paroles" aria-pressed="true"><i data-icon="st-lyrics"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="lyr-col">
+        <div class="lyrics" id="lyrics"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="modal" id="modal"><div class="modal-card" id="modalCard"></div></div>
+  <div class="menu" id="menu" role="menu"></div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script type="module" src="boot.js"></script>
+</body>
+</html>

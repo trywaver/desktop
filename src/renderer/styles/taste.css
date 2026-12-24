@@ -1,0 +1,69 @@
+/* Goûts : choix des genres et des artistes (ui/taste-picker.js, à l'accueil et dans Réglages), raison d'une
+   recommandation sur une carte, fenêtre « Comment Waver choisit » (views/why.js). */
+
+/* ---------- genres : les filtres inclinés, un peu plus grands : on les vise un par un ---------- */
+.tp-genres { gap: 10px 8px; margin: 0 4px; }
+.tp-genres .pill { height: 36px; padding: 0 18px; font-size: 14px; }
+
+/* ---------- intensité ---------- */
+.tp-levels { display: grid; }
+.tp-level { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 52px; border-bottom: 1px solid var(--line); }
+.tp-level:last-child { border-bottom: 0; }
+.tp-level b { min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-level .seg { flex: none; }
+
+/* ---------- artistes ---------- */
+.tp-search { display: flex; flex: none; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border-radius: var(--r-3); background: rgb(var(--fg) / .06); cursor: text; transition: box-shadow var(--t2) var(--ease); }
+.tp-search:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
+.tp-search .ico { flex: none; width: 18px; height: 18px; color: var(--text-3); }
+.tp-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--text-1); font-size: 15px; }
+.tp-search input:focus { outline: none; }
+.tp-search input::placeholder { color: var(--text-4); }
+.tp-artists { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 18px 10px; margin-top: 18px; }
+.tp-artist { display: grid; justify-items: center; align-content: start; gap: 8px; min-width: 0; transition: transform var(--t-press) var(--ease-out); }
+.tp-artist:active { transform: scale(.96); }
+.tp-face { position: relative; display: grid; place-items: center; width: 80px; height: 80px; border-radius: 50%; background: rgb(var(--fg) / .08); }
+.tp-face > i { font: 800 26px/1 var(--font-brand); color: var(--text-3); text-transform: uppercase; }
+.tp-face > img { grid-area: 1 / 1; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.tp-face > img.in { animation: fadeIn var(--t3) var(--ease-out); }
+/* choisi : l'anneau de la couleur d'état, et la coche des autres choix de Waver */
+.tp-face::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--accent); opacity: 0; transition: opacity var(--t2) var(--ease); }
+.tp-artist.on .tp-face::after { opacity: 1; }
+.tp-ok { position: absolute; right: -2px; bottom: -2px; z-index: 1; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-fill); color: var(--accent-ink); opacity: 0; transform: scale(.6); transition: opacity var(--t2) var(--ease), transform var(--t2) var(--ease-out); }
+.tp-ok .ico { width: 14px; height: 14px; stroke-width: 3; }
+.tp-artist.on .tp-ok { opacity: 1; transform: none; }
+.tp-artist b { max-width: 100%; font-size: 13px; line-height: 17px; font-weight: 500; text-align: center; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; transition: color var(--t1) var(--ease); }
+.tp-artist:hover b, .tp-artist.on b { color: var(--text-1); }
+.tp-artist:focus-visible { outline: none; }
+.tp-artist:focus-visible .tp-face { box-shadow: 0 0 0 4px var(--bg), 0 0 0 7px rgb(var(--fg) / .5); }
+.tp-artist.sk .bar { width: 60px; height: 10px; border-radius: 3px; background: rgb(var(--fg) / .08); }
+.tp-none { grid-column: 1 / -1; margin: 8px 0; color: var(--text-3); font-size: 14px; }
+
+/* ---------- pourquoi ce titre : sous la carte ---------- */
+.card-why { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- « Comment Waver choisit » ---------- */
+.modal-card.why { width: min(560px, 100%); }
+.modal-card.why h2 { margin-bottom: var(--s3); }
+.why-lead { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.55; }
+.why h3 { margin: var(--s6) 0 var(--s3); font-size: 13px; font-weight: 600; color: var(--text-3); }
+.why-genres { display: grid; gap: 10px; }
+.why-genre { display: grid; grid-template-columns: 148px 1fr; align-items: center; gap: var(--s4); font-size: 14px; }
+.why-genre > i { height: 8px; border-radius: 1px; background: rgb(var(--fg) / .1); transform: skewX(var(--slant)); overflow: hidden; }
+.why-genre > i::after { content: ''; display: block; width: calc(var(--w) * 100%); height: 100%; background: var(--accent-fill); }
+.why-artists { margin: 0; font-size: 14px; line-height: 1.7; }
+.why-artists small { color: var(--text-3); font-size: 13px; }
+.why-rules { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 14px; line-height: 1.6; }
+
+/* ---------- à l'accueil (shell/onboarding.js) : la liste défile, le titre et les boutons restent ---------- */
+.ob:is([data-step='genres'], [data-step='artists'], [data-step='levels']) .ob-body { grid-template-rows: minmax(0, 1fr); }
+.ob-step:has(> [data-taste]) { display: flex; flex-direction: column; max-height: 100%; min-height: 0; }
+.ob-step:has(> [data-taste]) > .ob-title { font-size: clamp(32px, 3.6vw, 60px); }
+.ob-scroll, .ob-artists .tp-artists { min-height: 0; overflow-y: auto; scrollbar-width: none; mask-image: linear-gradient(to bottom, transparent, #000 10px calc(100% - 18px), transparent); }
+.ob-scroll { margin-top: clamp(10px, 2.4vh, 24px); padding: 10px 0 18px; }
+.ob-artists { display: flex; flex-direction: column; min-height: 0; margin-top: clamp(14px, 2.6vh, 26px); }
+.ob-artists .tp-artists { margin: 8px -6px 0; padding: 12px 6px 18px; }
+/* la grille garde sa place pendant une recherche : le champ ne saute pas sous le curseur */
+.ob[data-step='artists'] .ob-step { height: 100%; }
+.ob-artists { flex: 1; }
+.ob[data-step='artists'] .ob-step { padding-top: clamp(0px, 4vh, 56px); }

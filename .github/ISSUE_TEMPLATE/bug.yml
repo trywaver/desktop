@@ -1,0 +1,66 @@
+name: Bug report
+description: Something doesn't work as it should · Quelque chose ne marche pas
+labels: ["bug", "to triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time! You can write in English, French or Russian.
+        Merci ! Tu peux écrire en français. · Спасибо! Можно писать по-русски.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Click …
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Waver version
+      description: Settings → About
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: System
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - Playback / audio
+        - Library / local files
+        - Search / online catalog
+        - Lyrics
+        - Equalizer / sound
+        - Discord presence
+        - Interface / design
+        - Translations
+        - Waver.exe / installation
+        - Other
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, logs, anything else
+      description: Drag and drop screenshots here. Don't include personal information.

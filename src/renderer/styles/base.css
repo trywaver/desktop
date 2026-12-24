@@ -1,0 +1,87 @@
+/* Base : remise à zéro, typographie, styles typographiques nommés (docs/DESIGN.md §4). */
+/* app-region ne s’hérite pas ici : depuis Chromium récent, un ::after de la barre du haut reprenait « déplacer la fenêtre » et passait
+   par-dessus ses boutons, qui ne recevaient plus aucun clic. (Pas dans :where(), qui ignore les pseudo-éléments.) */
+*, *::before, *::after { box-sizing: border-box; -webkit-app-region: initial; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text-1);
+  font: 400 14px/20px var(--font-ui);
+  font-feature-settings: 'calt', 'kern', 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+h1, h2, h3, p { margin: 0; font: inherit; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { cursor: default; opacity: .4; }
+input, textarea, select { font: inherit; color: inherit; }
+img { display: block; }
+.img-out { visibility: hidden !important; } /* image introuvable (app.js) : pas d'icône d'image cassée */
+code, kbd { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 12px; }
+kbd { padding: 2px 6px; border-radius: 4px; border: 1px solid var(--line-strong); color: var(--text-3); }
+[hidden] { display: none !important; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-1); }
+::selection { background: var(--accent-dim); }
+
+/* ---- styles typographiques (échelle et graisses : tokens.css) ----
+   Titres en Archivo, gras et un peu étroits, d'autant plus serrés qu'ils sont grands. Les composants qui portent un
+   de ces rôles sont listés avec lui : un titre de fenêtre ou une étiquette a partout la même voix. */
+.type-display { font-family: var(--font-brand); font-stretch: var(--title-wdth); font-weight: 800; font-size: 52px; line-height: 56px; letter-spacing: -0.03em; }
+/* titre de page (Accueil, Explorer, Bibliothèque…) : Archivo à sa largeur normale, en bas de casse, serré comme un titre
+   de magazine. Les capitales très étroites d'avant criaient et prenaient la place du contenu. */
+.type-page { font-family: var(--font-brand); font-weight: 800; font-size: 40px; line-height: 44px; letter-spacing: -0.032em; }
+.ss-head h2, .stage-title { font-family: var(--font-brand); font-stretch: var(--title-wdth); font-weight: 800; font-size: 28px; line-height: 34px; letter-spacing: -0.018em; }
+.type-section, .ss-title, .modal-card h2, .about-sheet h2 { font-family: var(--font-brand); font-weight: 700; font-size: 22px; line-height: 28px; letter-spacing: -0.012em; }
+.fcard-title, .ptile-name, .empty-title, .home-cta b { font-family: var(--font-brand); font-weight: 700; font-size: 17px; line-height: 22px; letter-spacing: -0.008em; }
+/* étiquettes : Archivo large en capitales espacées, comme « DAILY MIX » sur les pochettes des mix */
+.hero-type, .fcard-kicker, .ex-kicker, .release-year, .sg-t, .thead, .sidebar.expanded .nav-head {
+  font-family: var(--font-brand); font-stretch: var(--label-wdth); font-weight: 700; font-size: 11px; line-height: 14px; letter-spacing: .14em; text-transform: uppercase;
+}
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---- icônes ---- */
+.ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* formes pleines du jeu d’icônes (ui/icons.js) : « fr » garde un liseré rond pour adoucir les angles */
+.ico .f { fill: currentColor; stroke: none; }
+.ico .fr { fill: currentColor; stroke: currentColor; stroke-width: 1.2; }
+
+/* ---- défilement ---- */
+.scroller { overflow-y: auto; overflow-x: hidden; }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgb(var(--fg) / .14); border-radius: 10px; border: 4px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--fg) / .24); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* réduire les animations (réglage de Waver ou du système) : plus aucun déplacement ni zoom, mais les fondus d'opacité
+   et de couleur restent, ils aident à comprendre ce qui change. Les animations à images clés (des déplacements)
+   s'arrêtent ; l'entrée des pages, des fenêtres et des menus devient un fondu court. */
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  transition-property: opacity, color, background-color, border-color, fill, stroke, visibility !important;
+  animation-duration: 0s !important; animation-delay: 0s !important;
+}
+.reduce-motion .view.enter > * { animation: fadeIn 150ms var(--ease-out) backwards !important; }
+.reduce-motion .modal.open { animation: fadeIn 150ms var(--ease-out) !important; }
+.reduce-motion .modal.closing { animation: fadeOut 150ms var(--ease-out) forwards !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-property: opacity, color, background-color, border-color, fill, stroke, visibility !important;
+    animation-duration: 0s !important; animation-delay: 0s !important;
+  }
+  .view.enter > * { animation: fadeIn 150ms var(--ease-out) backwards !important; }
+  .modal.open { animation: fadeIn 150ms var(--ease-out) !important; }
+  .modal.closing { animation: fadeOut 150ms var(--ease-out) forwards !important; }
+}
+/* Waver en arrière-plan (fenêtre sans le focus, réduite ou cachée : app.js) : les animations décoratives en boucle
+   s'arrêtent. Une seule animation en cours oblige à recomposer la fenêtre à chaque image ; un lecteur de musique
+   passe l'essentiel de son temps derrière les autres fenêtres. */
+body.app-idle :is(.blob, .spinner, .sk, .sk *) { animation-play-state: paused !important; }
+
+/* préparation des effets de la carte graphique après le démarrage (core/warm.js) : dessiné pour de vrai, invisible à l'œil */
+body .warm { visibility: visible; opacity: .001 !important; transform: none; transition: none !important; animation: none !important; pointer-events: none !important; }
+body .warm * { animation: none !important; transition: none !important; }

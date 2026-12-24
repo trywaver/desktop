@@ -1,0 +1,32 @@
+# dépendances et constructions
+node_modules/
+release/
+release-test/
+dist/
+*.tsbuildinfo
+# restes d'une construction interrompue (scripts/build-setup.mjs les supprime normalement)
+build.json
+
+# clés et certificats : ne jamais les publier (la clé de signature vit dans %USERPROFILE%\.rain-release)
+*.pem
+*.key
+*.pfx
+
+# profil de développement isolé (npm run dev)
+.waver-dev/
+.rain-dev/
+
+
+# outils et systèmes
+.claude/settings.local.json
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# notes de travail de Claude : jamais envoyées
+CLAUDE.md

@@ -1,0 +1,121 @@
+{
+  "name": "waver",
+  "productName": "Waver",
+  "version": "1.1.1",
+  "description": "Waver — lecteur et plateforme musicale de bureau",
+  "main": "src/main/index.js",
+  "type": "module",
+  "private": true,
+  "author": "Waver contributors",
+  "license": "SEE LICENSE IN LICENSE",
+  "waver": {
+    "updateUrl": "https://github.com/trywaver/desktop/releases/latest/download/version.json"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dev": "cross-env WAVER_DATA_DIR=.waver-dev electron .",
+    "check": "node scripts/check-syntax.mjs && node scripts/check-i18n.mjs",
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "test:wordmarks": "node --test scripts/test-wordmarks.mjs",
+    "build:exe": "node scripts/build-exe.mjs",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux",
+    "build:setup": "node scripts/build-setup.mjs",
+    "test:backup": "node --test scripts/test-backup.mjs",
+    "test:albums": "node --test scripts/test-albums.mjs",
+    "test:artists": "node --test scripts/test-artists.mjs",
+    "test:soundcloud": "node --test scripts/test-soundcloud.mjs",
+    "test:lyrics": "node --test scripts/test-lyrics.mjs",
+    "test:imports": "node --test scripts/test-imports.mjs",
+    "test:recommend": "node --test scripts/test-recommend.mjs",
+    "test:stats": "node --test scripts/test-stats.mjs",
+    "test:forgotten": "node --test scripts/test-forgotten.mjs",
+    "test:updates": "node --test scripts/test-updates.mjs",
+    "test:discord": "node --test scripts/test-discord.mjs",
+    "test:crash": "node --test scripts/test-crash.mjs",
+    "test:old-name": "node --test scripts/test-old-name.mjs",
+    "test:lyrics:live": "node scripts/test-lyrics-live.mjs",
+    "test:lyrics:compare": "node scripts/compare-lyrics-live.mjs"
+  },
+  "dependencies": {
+    "music-metadata": "^11.0.0"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "publish": null,
+    "appId": "app.rain.player",
+    "productName": "Waver",
+    "files": [
+      "src/**",
+      "assets/icon.png",
+      "assets/icon.ico",
+      "package.json",
+      "build.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Waver-Setup.exe",
+      "extraResources": [
+        {
+          "from": "assets/icon.ico",
+          "to": "icon.ico"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Waver",
+      "uninstallDisplayName": "Waver",
+      "include": "build/installer.nsh",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico"
+    },
+    "mac": {
+      "icon": "assets/icon.png",
+      "category": "public.app-category.music",
+      "target": [
+        "dmg"
+      ]
+    },
+    "linux": {
+      "icon": "assets/icon.png",
+      "target": [
+        "AppImage"
+      ],
+      "category": "Audio"
+    },
+    "asar": true,
+    "electronDist": "node_modules/electron/dist",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "loadBrowserProcessSpecificV8Snapshot": false,
+      "grantFileProtocolExtraPrivileges": false
+    }
+  }
+}

@@ -1,0 +1,438 @@
+/* Lecteur plein écran et paroles. Le fond vit avec la pochette : son image floutée, et trois halos de ses
+   couleurs qui dérivent lentement (comme une lampe à lave, en beaucoup plus calme). */
+
+@property --c1 { syntax: '<color>'; inherits: true; initial-value: hsl(0 0% 30%); }
+@property --c2 { syntax: '<color>'; inherits: true; initial-value: hsl(0 0% 22%); }
+@property --c3 { syntax: '<color>'; inherits: true; initial-value: hsl(0 0% 18%); }
+
+.stage {
+  --cov: min(520px, calc(100vh - 340px), 40vw);
+  position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; overflow: hidden;
+  background: #07080a; color: #fff;
+  opacity: 0; visibility: hidden; transform: translateY(18px) scale(.99);
+  transition: opacity 260ms var(--ease-out), transform 420ms var(--ease-out), visibility 0s 420ms,
+    --c1 1.4s var(--ease), --c2 1.4s var(--ease), --c3 1.4s var(--ease);
+}
+.stage-open .stage { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+
+/* plein écran installé (shell/stage.js, coverApp) : il est opaque et couvre toute la fenêtre. L'application dessous
+   n'est plus dessinée ; sa mise en page et son défilement restent en place pour la fermeture */
+.stage-covered :is(#wall, #sidebar, #dock, main, #panel) { visibility: hidden; content-visibility: hidden; }
+
+/* ---------- fond ---------- */
+.stage-bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.stage-img { position: absolute; inset: -12%; background-size: cover; background-position: center; opacity: .5; }
+.stage-img.swap { animation: fadeIn 1.2s var(--ease); }
+/* fond animé : deux copies de la pochette floutée, aux bords fondus, tournent lentement chacune autour de son centre,
+   en sens contraires et à des vitesses différentes : les couleurs de la pochette dérivent sans jamais se répéter.
+   Seule la rotation est animée (composée sur la carte graphique) ; tout s'arrête quand l'écran est fermé. */
+.stage-img::before, .stage-img::after {
+  content: ''; position: absolute; width: 100vmax; height: 100vmax; border-radius: 50%;
+  background-image: inherit; background-size: cover; background-position: center; will-change: transform;
+  -webkit-mask-image: radial-gradient(closest-side, #000 50%, transparent); mask-image: radial-gradient(closest-side, #000 50%, transparent);
+}
+.stage-img::before { left: -24vmax; top: -34vmax; animation: stageSpin 17s linear infinite; }
+.stage-img::after { right: -28vmax; bottom: -38vmax; animation: stageSpin 23s linear infinite reverse; }
+@keyframes stageSpin { to { transform: rotate(1turn); } }
+body:not(.stage-open) .stage-img::before, body:not(.stage-open) .stage-img::after { animation-play-state: paused; }
+.reduce-motion .stage-img::before, .reduce-motion .stage-img::after { animation: none; }
+.blob { position: absolute; width: 80vmax; height: 80vmax; border-radius: 50%; mix-blend-mode: screen; opacity: .6; will-change: transform; }
+.blob.b1 { left: 30%; top: 10%; background: radial-gradient(closest-side, var(--c1), transparent); animation: drift1 13s ease-in-out infinite alternate; }
+.blob.b2 { left: -30%; top: -40%; background: radial-gradient(closest-side, var(--c2), transparent); animation: drift2 17s ease-in-out infinite alternate; }
+.blob.b3 { left: -10%; top: 45%; background: radial-gradient(closest-side, var(--c3), transparent); opacity: .45; animation: drift3 21s ease-in-out infinite alternate; }
+@keyframes drift1 { to { transform: translate(-22vw, 14vh) scale(1.2); } }
+@keyframes drift2 { to { transform: translate(26vw, 18vh) scale(.85); } }
+@keyframes drift3 { to { transform: translate(18vw, -22vh) scale(1.15); } }
+body:not(.stage-open) .blob { animation-play-state: paused; }
+/* vignette : garde le texte lisible sur n'importe quelle pochette */
+.stage-bg::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(130% 100% at 35% 45%, transparent 35%, rgb(0 0 0 / .6)), rgb(0 0 0 / .18);
+}
+
+/* ---------- barre du haut ---------- */
+.stage-top { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: var(--top-h); padding: 0 var(--s5); -webkit-app-region: drag; }
+.stage-top > * { -webkit-app-region: no-drag; }
+.stage .icon-btn { color: rgb(255 255 255 / .72); }
+.stage .icon-btn:hover { color: #fff; background: rgb(255 255 255 / .1); }
+.stage .icon-btn.on { color: #fff; position: relative; }
+.stage .icon-btn.on::after { content: ''; position: absolute; bottom: 4px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.stage-context { font-size: 13px; color: rgb(255 255 255 / .62); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 50vw; }
+.stage-context b { color: #fff; font-weight: 600; }
+.mac .stage-top { padding-left: 80px; }
+
+/* ---------- colonne lecteur ---------- */
+.stage-body {
+  position: relative; z-index: 1; flex: 1; min-height: 0;
+  display: grid; grid-template-columns: var(--cov) minmax(0, 940px); justify-content: center; align-items: center;
+  gap: clamp(48px, 8vw, 150px); padding: 0 var(--s12) var(--s10);
+}
+.stage-left { display: flex; flex-direction: column; min-width: 0; width: var(--cov); }
+.stage-cover {
+  width: 100%; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: rgb(255 255 255 / .06);
+  box-shadow: 0 40px 80px -30px rgb(0 0 0 / .85), 0 0 0 1px rgb(255 255 255 / .06);
+}
+.stage-cover img, .stage-cover .gen { width: 100%; height: 100%; object-fit: cover; }
+.stage-open .stage-cover { animation: stageCoverIn 450ms var(--ease-out) both; }
+/* effet 3D au survol : la pochette s'incline vers le pointeur (shell/stage.js), avec un reflet qui le suit */
+.stage-tilt { --rx: 0deg; --ry: 0deg; --gx: 50%; --gy: 50%; --lift: 0; position: relative; width: 100%;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) scale(calc(1 + var(--lift) * .025));
+  transform-style: preserve-3d; will-change: transform; cursor: pointer; }
+.stage-tilt .stage-cover { transition: box-shadow .4s var(--ease-out); }
+.stage-tilt.hover .stage-cover { box-shadow: calc(var(--ry) * -2.2) calc(30px + var(--rx) * 2.2) 70px -26px rgb(0 0 0 / .9), 0 0 0 1px rgb(255 255 255 / .1); }
+.stage-glare { position: absolute; inset: 0; border-radius: 12px; pointer-events: none; opacity: calc(var(--lift) * .9); mix-blend-mode: soft-light;
+  background: radial-gradient(70% 70% at var(--gx) var(--gy), rgb(255 255 255 / .55), rgb(255 255 255 / .08) 45%, transparent 70%); }
+.stage-glare::after { content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .14) calc(var(--gx) * .6 + 20%), transparent 70%); mix-blend-mode: screen; }
+.stage-cover.swap > * { animation: coverIn var(--t4) var(--ease-out); }
+@keyframes stageCoverIn { from { opacity: 0; transform: translateY(24px) scale(.92); } }
+
+.stage-head { display: flex; align-items: center; gap: var(--s4); margin-top: var(--s8); }
+.stage-meta { flex: 1; min-width: 0; }
+.stage-meta.swap { animation: metaIn var(--t4) var(--ease-out); }
+.stage-title {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.stage-artist { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 15px; color: rgb(255 255 255 / .72); min-width: 0; }
+.stage-artist-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage-artist .sep { color: rgb(255 255 255 / .4); }
+.stage-like {
+  flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
+  background: rgb(255 255 255 / .1); color: rgb(255 255 255 / .85);
+  transition: background-color var(--t1) var(--ease), transform var(--t2) var(--spring);
+}
+.stage-like:hover { background: rgb(255 255 255 / .18); color: #fff; }
+/* pas de contour bleu sur l'écran plein : au clavier, le bouton s'éclaire comme au survol */
+.stage button:focus-visible { outline: none; background-color: rgb(255 255 255 / .18); }
+.stage-like:active { transform: scale(.9); }
+.stage-like.on { color: #fff; background: rgb(255 255 255 / .16); }
+.stage-like.on .ico { fill: currentColor; animation: pop var(--t3) var(--spring); }
+
+/* ---------- paroles ----------
+   Mesurées sur Apple Music (fenêtre de 2560 px) : lettres de 64 px, interligne 1,23, une demi-ligne d'écart, gras, toutes
+   les lignes à la même taille. SF Pro n'existe que chez Apple : Inter en est la plus proche, à 63,3 px les lignes ont la
+   même largeur au pixel près (vraie SF Pro sur Mac). */
+.lyrics {
+  --on: #fff; --off: rgb(255 255 255 / .44); --rest: .28;
+  height: 100%; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 9%, #000 88%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 9%, #000 88%, transparent);
+}
+.mac { --font-lyrics: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; }
+.lyrics::-webkit-scrollbar { display: none; }
+/* marge de chaque côté, reprise en négatif : le halo d'un mot tenu n'est pas coupé au bord de la colonne */
+.stage .lyrics { --size: calc(63.3 * var(--u)); --bleed: calc(26 * var(--u)); margin: 0 calc(-1 * var(--bleed)); padding: 0 var(--bleed); }
+/* marges : la première ligne commence à la place de la ligne chantée (shell/lyrics-view.js, #topOf) */
+.lyr-pad { height: 60%; }
+.lyr-pad:first-child { height: 38%; }
+.lyrics .line {
+  font-family: var(--font-lyrics); font-weight: 700; font-size: var(--size); line-height: 1.243; letter-spacing: 0;
+  padding: .254em 0; color: var(--on); cursor: pointer; user-select: text;
+}
+/* les autres lignes sont blanches et transparentes : entrer et sortir ne change que l'opacité, sans rien repeindre. La
+   ligne chantée part de .636 : ses mots à venir (44 %) ont alors exactement la clarté des autres lignes (28 %) */
+.lyrics.synced .line { opacity: var(--rest); transition: opacity 540ms var(--ease-out); }
+.lyrics.synced .line:hover { opacity: .62; }
+.lyrics.synced .line.active { opacity: 1; animation: lineIn 360ms var(--ease-out); }
+@keyframes lineIn { from { opacity: .636; } }
+/* mots de la ligne chantée : pâles, puis blancs (.sung). Entre les deux, .lit (shell/lyrics-view.js, #launch) : une copie
+   blanche du mot, vue à travers une fenêtre au bord adouci qui glisse ; l'une et l'autre jouées par la carte graphique */
+.lyrics .w { display: inline-block; position: relative; }
+.lyrics .line.active .w { color: var(--off); }
+.lyrics .line.active .w.sung { color: var(--on); transform: translateY(-.05em); }
+.lyrics .w.cut { animation: uncut 540ms var(--ease-out); } /* mot que la ligne suivante a coupé avant la fin */
+@keyframes uncut { from { color: var(--off); } }
+.lyrics .lit {
+  position: absolute; inset: 0 -.7em 0 -.1em; overflow: hidden; color: var(--on); white-space: pre; pointer-events: none; user-select: none; will-change: transform;
+  --edge: #000 calc(100% - .7em), rgb(0 0 0 / .85) calc(100% - .53em), rgb(0 0 0 / .5) calc(100% - .35em), rgb(0 0 0 / .15) calc(100% - .17em), transparent;
+  -webkit-mask-image: linear-gradient(90deg, var(--edge)); mask-image: linear-gradient(90deg, var(--edge));
+}
+.lyrics .lit > span { position: absolute; left: .1em; top: 0; will-change: transform; }
+.lyrics .lit.rtl { inset: 0 -.1em 0 -.7em; -webkit-mask-image: linear-gradient(270deg, var(--edge)); mask-image: linear-gradient(270deg, var(--edge)); }
+.lyrics .lit.rtl > span { left: auto; right: .1em; }
+.lyrics .lit.whole { inset: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; will-change: opacity; }
+.lyrics .lit.whole > span { left: 0; will-change: auto; }
+/* mot tenu : une case par lettre ; le halo est une copie floue de la lettre, seule son opacité change */
+.lyrics .keep, .lyrics .held { display: inline-block; white-space: nowrap; }
+.lyrics .w.l { transform-origin: 50% 60%; }
+.lyrics .w.l::after { content: attr(data-c); position: absolute; inset: 0; opacity: 0; color: transparent; text-shadow: 0 0 .32em rgb(255 255 255 / .8); pointer-events: none; }
+/* chœurs : sous la ligne principale, plus petits et plus discrets */
+.lyrics .bgv { display: block; margin-top: .28em; font-size: .6em; opacity: .72; }
+.lyrics .line.aside { font-size: calc(var(--size) * .6); }
+/* passage instrumental : invisible et sans hauteur tant qu'il n'est pas en cours */
+.lyrics .line.gap { height: 0; padding: 0; overflow: visible; cursor: default; }
+.lyrics .line.gap.active { height: 1.5em; }
+.lyrics .gap .dots { display: inline-flex; gap: .2em; height: 1.5em; align-items: center; opacity: 0; transform: scale(.5); transform-origin: 0 50%; transition: opacity 260ms var(--ease), transform 260ms var(--ease); }
+.lyrics .gap.active .dots { opacity: 1; transform: none; transition: opacity 420ms var(--ease-out), transform 620ms var(--ease-out); }
+.lyrics .gap.active.out .dots { opacity: 0; transform: scale(.4); transition: opacity 300ms var(--ease-in-out), transform 340ms cubic-bezier(.5, -.6, .7, .4); }
+.lyrics .gap .dot { width: .24em; height: .24em; border-radius: 50%; background: var(--on); opacity: .28; }
+.lyrics .gap .dot.sung { opacity: 1; }
+.lyrics .gap.active .dot { animation: breathe 2.6s ease-in-out infinite alternate; }
+@keyframes breathe { from { transform: scale(.92); } to { transform: scale(1.14); } }
+/* écran fermé : les points s'arrêtent où ils sont. Invisibles, ils faisaient recalculer toute la page à chaque image, même
+   en pause (70 % d'un cœur, sans fin) */
+body:not(.stage-open) .stage .gap .dot, body:not(.panel-show) .panel .gap .dot { animation-play-state: paused; }
+
+/* texte brut : même typographie que les paroles synchronisées, en plus petit, strophes aérées */
+.lyrics.plain .lyr-top { height: 10%; }
+.lyrics.plain .line {
+  --ps: clamp(22px, calc(var(--size) * .6), 40px);
+  font-size: var(--ps); line-height: 1.3; padding: calc(var(--ps) * .14) 0;
+  color: rgb(255 255 255 / .84); cursor: text;
+}
+.stage-open .stage .lyrics.plain .line { animation: lyrIn 400ms var(--ease-out) backwards; animation-delay: calc(min(var(--i, 0), 8) * 35ms); }
+@keyframes lyrIn { from { opacity: 0; transform: translateY(18px); } }
+.lyrics.plain .line:hover { color: #fff; }
+.lyrics.plain .stanza { height: calc(var(--size) * .7); }
+.lyr-end { height: 30%; }
+.lyr-msg { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2); text-align: center; padding: var(--s8); color: rgb(255 255 255 / .6); }
+.lyr-msg b { font-size: 17px; font-weight: 600; color: #fff; }
+.lyr-msg span { max-width: 360px; line-height: 22px; }
+.lyrics.none, .lyrics.loading { -webkit-mask-image: none; mask-image: none; }
+
+/* ---------- barre des paroles ---------- */
+/* barre des paroles, en haut de la colonne : source (Droplet, Nimbus…), recharger, décalage, signaler */
+.lyr-col { align-self: stretch; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.stage-top { z-index: 3; } /* le menu des sources passe devant les paroles */
+.stage-top .stage-context { display: none; }
+.lyr-col .lyrics { flex: 1; height: auto; min-height: 0; }
+.lyr-bar {
+  position: absolute; z-index: 3; top: 0; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 1px; padding: 2px 10px 4px;
+  border-radius: 0 0 14px 14px; background: #000; box-shadow: 0 6px 20px rgb(0 0 0 / .25);
+  font-size: 12px; font-weight: 600; color: rgb(255 255 255 / .9);
+}
+.lyr-bar button { height: 26px; min-width: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; color: #fff; transition: background var(--t1), transform var(--t-press) var(--ease-out); }
+.lyr-bar button:hover:not(:disabled) { background: rgb(255 255 255 / .14); }
+.lyr-bar button:active:not(:disabled) { transform: scale(.95); }
+.lyr-bar button:disabled { opacity: .35; cursor: default; }
+.lyr-bar .ico { width: 13px; height: 13px; stroke-width: 2.3; }
+.lyr-bar .lb-src { padding: 0 9px 0 6px; gap: 6px; font-weight: 700; }
+.lb-sep { width: 1px; height: 13px; margin: 0 3px; background: rgb(255 255 255 / .16); }
+.lb-sync { display: flex; align-items: center; gap: 2px; }
+.lb-off { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 58px; font: 600 12px/1 ui-monospace, 'Cascadia Mono', Consolas, monospace; font-variant-numeric: tabular-nums; color: rgb(255 255 255 / .72); cursor: default; }
+.lb-off .ico { width: 12px; height: 12px; }
+.lb-sync.moved .lb-off { color: #fff; }
+.lb-sync.off .lb-off { opacity: .35; }
+.lyr-bar.loading #lyrReload .ico { animation: lbSpin 900ms linear infinite; }
+@keyframes lbSpin { to { transform: rotate(360deg); } }
+/* menu des sources : pastille blanche = utilisée, verte = disponible, orange = signalée, éteinte = rien trouvé */
+.lb-pop {
+  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 264px; padding: 8px; border-radius: 16px;
+  background: rgb(18 18 20 / .8); backdrop-filter: blur(24px) saturate(1.3); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .09), 0 16px 40px rgb(0 0 0 / .35);
+  transform-origin: top center; animation: lbPop 180ms var(--ease-out);
+}
+@keyframes lbPop { from { opacity: 0; transform: translateX(-50%) translateY(-4px) scale(.96); } }
+.lb-pop-h { padding: 6px 10px 8px; font: 600 11px/1 ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; color: rgb(255 255 255 / .45); }
+.lyr-bar .lb-opt { width: 100%; height: 34px; justify-content: flex-start; gap: 10px; padding: 0 10px; border-radius: 10px; }
+.lb-opt em { margin-left: auto; font-style: normal; font-size: 11.5px; font-weight: 500; color: rgb(255 255 255 / .45); }
+.lb-dot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: rgb(255 255 255 / .16); }
+.lb-opt.on .lb-dot { background: #fff; box-shadow: 0 0 0 3px rgb(255 255 255 / .14); }
+.lb-opt.ok .lb-dot { background: #c6f0ae; }
+.lb-opt.bad .lb-dot { background: #f4b56a; }
+.lb-opt.unk .lb-dot { background: rgb(255 255 255 / .4); }
+.lb-opt.wait .lb-dot { background: rgb(255 255 255 / .5); animation: lbWait 800ms var(--ease-in-out) infinite alternate; }
+@keyframes lbWait { to { opacity: .25; } }
+.lyr-bar .lb-opt.no { color: rgb(255 255 255 / .4); opacity: 1; }
+.lb-card { display: grid; gap: 3px; margin-top: 8px; padding: 12px; border-radius: 12px; background: rgb(0 0 0 / .35); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); }
+.lb-card b { font-size: 14px; }
+.lb-sub { font-size: 12px; font-weight: 500; color: rgb(255 255 255 / .55); }
+.lb-card-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgb(255 255 255 / .1); }
+.lb-mono { font: 500 12px/1 ui-monospace, 'Cascadia Mono', Consolas, monospace; color: rgb(255 255 255 / .7); }
+.lb-badge { padding: 4px 8px; border-radius: 7px; box-shadow: inset 0 0 0 1.5px #fff; font-style: normal; font-size: 11.5px; font-weight: 700; color: #fff; }
+
+/* paroles dans le panneau : mêmes règles, en plus petit et sur fond neutre */
+.lyrics.compact { --size: 22px; --on: var(--text-1); --off: var(--text-3); padding: 0 var(--s5); }
+.lyrics.compact .lyr-pad:first-child { height: 34%; }
+.lyrics.compact.synced .line { opacity: 1; animation: none; color: var(--text-4); transition: color 540ms var(--ease-out); }
+.lyrics.compact.synced .line:hover { color: var(--text-2); }
+.lyrics.compact.synced .line.past { color: var(--text-3); }
+.lyrics.compact.synced .line.active { color: var(--on); }
+.lyrics.compact .w.l::after { content: none; }
+.lyrics.compact.plain .line { color: var(--text-2); font-size: 14px; line-height: 24px; font-weight: 600; }
+.lyrics.compact .lyr-msg { color: var(--text-3); }
+.lyrics.compact .lyr-msg b { color: var(--text-1); font-size: 15px; }
+
+@media (max-width: 960px) {
+  .stage { --cov: min(400px, calc(100vh - 400px), 70vw); }
+  .stage-body { grid-template-columns: var(--cov); }
+  .stage .lyr-col, .stage .lyr-bar { display: none; }
+}
+
+/* ---------- style Liner : fond clair et vivant, colonne lecteur sobre, paroles fines et très aérées ---------- */
+/* fond plus clair : la pochette floutée est cuite à 82 % de luminosité (au lieu de 55 %) et à peine voilée */
+.stage-img { opacity: 1; }
+/* dégradé fluide des couleurs (shell/stage-mesh.js) : remplace la pochette floutée et les halos */
+.stage-mesh { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+.stage.mesh .stage-mesh { display: block; }
+.stage.mesh .stage-img, .stage.mesh .blob { display: none; }
+/* cadre noir fin tout autour (comme Liner, en plus fin) */
+.stage.mesh .stage-bg::after { background: none; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .55), inset 0 0 clamp(50px, 8vmin, 120px) clamp(4px, .8vmin, 12px) rgb(0 0 0 / .62); }
+.stage-bg::after { background: linear-gradient(180deg, rgb(0 0 0 / .14), rgb(0 0 0 / .04) 40%, rgb(0 0 0 / .16)); }
+.stage-artist-link { cursor: pointer; border-radius: 4px; transition: color var(--t1), opacity var(--t1); }
+span.stage-artist-link:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+img.stage-artist-link:hover { opacity: .82; }
+.stage-artist-link:focus-visible { outline: 2px solid rgb(255 255 255 / .7); outline-offset: 2px; }
+.stage-context { visibility: hidden; }
+/* pochette 3D (shell/stage-cover3d.js) : seules transform et opacity bougent ; l'ombre est une couche à part */
+.stage-cover3d { position: relative; width: 100%; aspect-ratio: 1; }
+.stage-tilt { position: relative; z-index: 1; width: 100%; transform: none; transform-origin: 50% 50%; transform-style: flat; will-change: transform; cursor: default; }
+.stage-tilt .stage-cover, .stage-tilt.hover .stage-cover { box-shadow: 0 0 0 1px rgb(255 255 255 / .07); transition: none; }
+.stage-shadow {
+  position: absolute; z-index: 0; left: 6%; right: 6%; top: 9%; bottom: -3%; border-radius: 22px; pointer-events: none;
+  background: rgb(0 0 0 / .82); filter: blur(32px); opacity: .62; transform: translateY(10px); will-change: transform, opacity;
+}
+.stage-glare { display: block; inset: 0; border-radius: 10px; overflow: hidden; opacity: .12; mix-blend-mode: normal; background: none; will-change: opacity; }
+.stage-glare::after { content: none; }
+.stage-glare::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .13), inset 0 1px 0 rgb(255 255 255 / .18); }
+.stage-glare i { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; will-change: transform;
+  background: radial-gradient(closest-side, rgb(255 255 255 / .5), rgb(255 255 255 / .12) 42%, transparent 72%); }
+/* option « Pochette 3D » coupée : à plat, sans reflet ; seul le recul à la pause reste */
+.stage-cover3d.flat .stage-tilt { transition: transform 300ms var(--ease-out); }
+.stage-cover3d.flat .stage-glare i { display: none; }
+.stage-like { width: 34px; height: 34px; border-radius: 9px; }
+/* plein écran : la pochette de la barre du haut s'agrandit jusqu'à sa place (shell/stage.js) et y retourne à la
+   fermeture. Pendant ce morph l'écran ne glisse pas (la pochette doit partir et arriver au pixel près) : il s'efface. */
+.stage.morph { transform: none; transition: opacity 300ms var(--ease-out), visibility 0s 300ms, --c1 1.4s var(--ease), --c2 1.4s var(--ease), --c3 1.4s var(--ease); }
+.stage-open .stage.morph { transition: opacity 260ms var(--ease-out), visibility 0s, --c1 1.4s var(--ease), --c2 1.4s var(--ease), --c3 1.4s var(--ease); }
+.stage-open .stage.morph .stage-cover { animation: none; }
+body:not(.stage-open) .stage { pointer-events: none; } /* fermé = l'application répond tout de suite, même pendant le fondu */
+
+/* ---------- cadre façon Apple : tout le contenu en retrait, coins arrondis, dans un cadre noir fin ; l'encoche des
+   paroles (en haut au centre) et l'onglet des boutons de fenêtre (en haut à droite) sortent du cadre et s'y raccordent
+   par des congés arrondis (dégradés radiaux), sans aucune marche ---------- */
+.stage { --frame: 7px; --fr-r: 14px; --frame-c: #000; padding: var(--frame); background: var(--frame-c); }
+.stage-bg { inset: var(--frame); border-radius: var(--fr-r); }
+.stage-bg::after { border-radius: inherit; }
+.stage.mesh .stage-bg::after { box-shadow: inset 0 0 clamp(40px, 6vmin, 90px) 0 rgb(0 0 0 / .42); }
+.stage-winctl, .stage-backtab {
+  position: absolute; z-index: 6; top: calc(-1 * var(--frame)); right: calc(-1 * var(--frame)); display: flex; gap: 2px; padding: 6px 8px 6px 10px;
+  background: var(--frame-c); border-bottom-left-radius: var(--fr-r); -webkit-app-region: no-drag;
+}
+.mac .stage-winctl { display: none; }
+/* flèche de fermeture : même onglet, dans le coin haut gauche (congés à droite et dessous) */
+.stage-backtab { right: auto; left: calc(-1 * var(--frame)); padding: 6px 10px 6px 8px; border-bottom-left-radius: 0; border-bottom-right-radius: var(--fr-r); }
+.stage-backtab::before, .stage-backtab::after {
+  content: ''; position: absolute; width: var(--fr-r); height: var(--fr-r); pointer-events: none;
+  background: radial-gradient(circle at 100% 100%, transparent calc(var(--fr-r) - .5px), var(--frame-c) var(--fr-r));
+}
+.stage-backtab::before { top: var(--frame); left: 100%; }
+.stage-backtab::after { top: 100%; left: var(--frame); }
+.mac .stage-backtab { position: static; padding: 0; background: none; }
+.mac .stage-backtab::before, .mac .stage-backtab::after { display: none; }
+.stage-winctl::before, .stage-winctl::after, .lyr-bar::before, .lyr-bar::after {
+  content: ''; position: absolute; width: var(--fr-r); height: var(--fr-r); pointer-events: none;
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--fr-r) - .5px), var(--frame-c) var(--fr-r));
+}
+.stage-winctl::before { top: var(--frame); left: calc(-1 * var(--fr-r)); }
+.stage-winctl::after { top: 100%; right: var(--frame); }
+.stage-winctl button, .stage-backtab button { width: 32px; height: 26px; border-radius: 7px; display: grid; place-items: center; color: rgb(255 255 255 / .8); transition: background-color var(--t1), color var(--t1); }
+.stage-winctl button:hover, .stage-backtab button:hover { background: rgb(255 255 255 / .1); color: #fff; }
+.stage-winctl button.close:hover { background: #e5484d; }
+.stage-winctl button:active, .stage-backtab button:active { transform: scale(.95); }
+.stage-backtab svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.stage-winctl svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.15; stroke-linecap: round; }
+#stageFull path { stroke-linejoin: round; }
+#stageFull[aria-pressed='true'] .out, #stageFull[aria-pressed='false'] .in { display: none; }
+/* l'encoche des paroles : même noir que le cadre, raccordée de chaque côté */
+.lyr-bar { background: var(--frame-c); box-shadow: none; border-radius: 0 0 var(--fr-r) var(--fr-r); }
+.lyr-bar::before { top: 0; left: calc(-1 * var(--fr-r)); }
+.lyr-bar::after { top: 0; right: calc(-1 * var(--fr-r)); background: radial-gradient(circle at 100% 100%, transparent calc(var(--fr-r) - .5px), var(--frame-c) var(--fr-r)); }
+
+/* ---------- lecteur façon Apple Music : pochette, titres centrés, barre de lecture ----------
+   Copie au pixel près d'Apple Music dans une fenêtre de 2560 px. --u suit la fenêtre (pochette, paroles) ; --k aussi,
+   mais s'arrête plus tôt en rapetissant : les textes et les boutons restent lisibles et faciles à viser. */
+.stage {
+  --u: clamp(.42px, min(100vw / 2560, 100vh / 1330), 1.5px);
+  --k: clamp(.82px, min(100vw / 2560, 100vh / 1330), 1.5px);
+}
+.stage-cover { border-radius: calc(10 * var(--k)); }
+.stage-head { position: relative; display: block; margin-top: calc(34 * var(--k)); }
+.stage-meta { text-align: center; padding: 0 calc(44 * var(--k)); }
+.stage-title { font-family: var(--font-ui); font-size: calc(19.7 * var(--k)); line-height: calc(26 * var(--k)); font-weight: 600; letter-spacing: 0; color: rgb(255 255 255 / .92); }
+.stage-artist { justify-content: center; gap: calc(8 * var(--k)); height: calc(26 * var(--k)); margin-top: calc(4 * var(--k)); font-size: calc(18.7 * var(--k)); color: rgb(255 255 255 / .58); }
+.stage-artist .sep { color: inherit; }
+.stage-artist-name.has-wm { display: flex; justify-content: center; align-items: center; gap: .4em; overflow: visible; }
+/* un logo est plus haut qu'un nom écrit : un peu moins grand et plus bas, il laisse sous le titre le même blanc que le
+   texte (16 px à 2560) ; la marge basse rend ce qui est pris en haut, la barre de lecture ne bouge pas */
+.stage-artist:has(.stage-wordmark) { margin: calc(8 * var(--k)) 0 calc(-4 * var(--k)); }
+.stage .stage-wordmark { height: calc(23 * var(--k)); object-position: center; margin-inline: auto; }
+/* cœur : au survol du lecteur (ou au clavier) ; au repos, l'écran est celui d'Apple Music. Toujours aussi dans « … » */
+.stage-like { position: absolute; right: 0; top: calc(11 * var(--k)); }
+@media (hover: hover) {
+  .stage-like, .st-mode { opacity: 0; transition: opacity 220ms var(--ease), color var(--t1), background-color var(--t1), transform var(--t-press) var(--ease-out); }
+  .stage-left:hover .stage-like, .stage-like:focus-visible, .stage-player:hover .st-mode, .st-mode:focus-visible { opacity: 1; }
+}
+
+.stage-player { container-type: inline-size; --row: min(calc(616 * var(--k)), 100%); display: flex; flex-direction: column; align-items: center; margin-top: calc(13 * var(--k)); }
+/* qualité : « Lossless » ou « Hi-Res » quand le fichier l'est vraiment ; la place reste réservée sinon */
+.stage-format { height: calc(16 * var(--k)); display: flex; align-items: center; font-size: max(10.5px, calc(11.7 * var(--k))); line-height: 1; color: rgb(255 255 255 / .46); white-space: nowrap; }
+.stage-format .qbadge, .stage-format .qbadge.hires, .stage-format .qbadge.lossless { height: auto; padding: 0; gap: calc(5 * var(--k)); background: none; box-shadow: none; border: 0; font: inherit; font-weight: 600; letter-spacing: 0; text-transform: none; color: inherit; }
+.stage-format .qbadge .qico { width: calc(16 * var(--k)); height: calc(16 * var(--k)); margin: 0; }
+/* progression */
+.stage-seek { width: var(--row); display: grid; grid-template-columns: calc(60 * var(--k)) minmax(0, 1fr) calc(60 * var(--k)); align-items: center; margin-top: calc(4 * var(--k)); }
+#stTimeCur, #stTimeDur { font-size: calc(16 * var(--k)); letter-spacing: -.02em; color: rgb(255 255 255 / .56); white-space: nowrap; }
+#stTimeCur { justify-self: end; margin-right: calc(23 * var(--k)); }
+#stTimeDur { justify-self: start; margin-left: calc(20 * var(--k)); }
+.stage .slider { height: calc(20 * var(--k)); }
+.stage .slider .rail { height: calc(8 * var(--k)); border-radius: 99px; background: rgb(255 255 255 / .13); transition: height 260ms var(--ease-out); }
+.stage .slider:hover .rail { height: calc(9.5 * var(--k)); border-radius: 99px; }
+.stage .slider.drag .rail { height: calc(12 * var(--k)); border-radius: 99px; }
+.stage .slider .fill { border-radius: 99px; background: rgb(255 255 255 / .88); }
+.stage .slider:hover .fill, .stage .slider.drag .fill { background: #fff; }
+.stage .slider:focus-visible .rail { box-shadow: 0 0 0 2px rgb(255 255 255 / .5); }
+/* commandes : tout sur une ligne, chaque bouton placé depuis le centre (--x, en unités) */
+.stage-ctl { position: relative; width: var(--row); height: calc(32 * var(--k)); margin-top: calc(14 * var(--k)); }
+.st-btn {
+  --x: 0; position: absolute; top: 0; left: calc(50% + (var(--x) - 18) * var(--k)); width: calc(36 * var(--k)); height: calc(32 * var(--k));
+  display: grid; place-items: center; border-radius: calc(5 * var(--k)); color: rgb(255 255 255 / .56);
+  transition: color var(--t1) var(--ease), background-color var(--t1) var(--ease), transform var(--t-press) var(--ease-out), translate 420ms var(--ease-drawer);
+}
+.st-btn .ico { width: calc(24 * var(--k)); height: calc(24 * var(--k)); stroke-width: 1.65; animation: iconIn 160ms var(--ease-out); }
+.st-btn:hover { color: #fff; }
+.st-btn:active { transform: scale(.9); }
+.st-key { --x: -42; width: calc(40 * var(--k)); left: calc(50% + (var(--x) - 20) * var(--k)); color: rgb(255 255 255 / .9); }
+#stPlay { --x: 0; } #stNext { --x: 42; }
+.st-mode .ico { width: calc(19 * var(--k)); height: calc(19 * var(--k)); stroke-width: 2; }
+#stShuffle { --x: -92; } #stRepeat { --x: 92; }
+.st-mode.on { color: #fff; }
+.st-mode.on::after { content: ''; position: absolute; bottom: 0; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+#stMore { left: calc(33 * var(--k)); }
+#stLyrics { left: auto; right: calc(-10 * var(--k)); width: calc(44 * var(--k)); }
+#stLyrics[aria-pressed='true'] { color: rgb(255 255 255 / .9); background: rgb(255 255 255 / .1); }
+#stLyrics[aria-pressed='true']:hover { background: rgb(255 255 255 / .16); }
+/* volume : au survol, le curseur sort de l'icône et pousse « … » ; un clic sur l'icône coupe le son */
+.stage-vol { position: absolute; z-index: 1; top: 0; left: calc(-6 * var(--k)); height: 100%; width: calc(32 * var(--k)); }
+.stage-vol .st-btn { left: 0; width: calc(32 * var(--k)); }
+.stage-vol .slider { position: absolute; left: calc(36 * var(--k)); top: calc(6 * var(--k)); width: calc(104 * var(--k)); clip-path: inset(-6px 100% -6px 0); opacity: 0; pointer-events: none; transition: clip-path 420ms var(--ease-drawer) 140ms, opacity 200ms var(--ease) 240ms; }
+.stage-vol .slider .rail, .stage-vol .slider:hover .rail { height: calc(6 * var(--k)); }
+.stage-vol .slider.drag .rail { height: calc(9 * var(--k)); }
+.stage-vol:is(:hover, :focus-within, :has(.drag)) { width: calc(146 * var(--k)); }
+.stage-vol:is(:hover, :focus-within, :has(.drag)) .slider { clip-path: inset(-6px 0 -6px 0); opacity: 1; pointer-events: auto; transition-delay: 60ms; }
+#stMore { transition-delay: 0s, 0s, 0s, 140ms; }
+.stage-vol:is(:hover, :focus-within, :has(.drag)) + #stMore { translate: calc(112 * var(--k)) 0; transition-delay: 0s, 0s, 0s, 60ms; }
+/* pochette étroite (petite fenêtre) : pas la place de pousser « … », il s'efface le temps du réglage */
+@container (max-width: 500px) {
+  .stage-vol .slider { width: calc(72 * var(--k)); }
+  .stage-vol:is(:hover, :focus-within, :has(.drag)) { width: calc(114 * var(--k)); }
+  .stage-vol:is(:hover, :focus-within, :has(.drag)) ~ :is(#stMore, #stShuffle) { translate: none; opacity: 0; pointer-events: none; }
+}
+
+/* ---------- place de chaque colonne, et paroles masquées ou affichées (shell/stage.js, toggleLyrics) ----------
+   Le lecteur est posé au centre ; avec les paroles, il est décalé à gauche par un simple « transform ». Le masquage ne
+   change donc aucune mise en page : la pochette glisse au centre, les paroles s'effacent, leur barre rentre dans le cadre. */
+@media (min-width: 961px) {
+  .stage { --cov: min(31.25vw, calc(100vh - 191 * var(--k) - 150px)); }
+  .stage-body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); padding: 0 0 var(--s4); }
+  .stage-left, .lyr-col { grid-area: 1 / 1; }
+  .stage-left { justify-self: center; align-self: center; transform: translateX(-21.875vw); transition: transform 700ms var(--ease-drawer); }
+  .stage.no-lyrics .stage-left { transform: none; }
+  .lyr-col { margin: 0 2.4vw 0 calc(51.76vw - var(--frame)); transition: opacity 300ms var(--ease-out), transform 700ms var(--ease-drawer), visibility 0s; }
+  .stage.no-lyrics .lyr-col { opacity: 0; visibility: hidden; transform: translateX(9vw); transition: opacity 220ms var(--ease), transform 700ms var(--ease-drawer), visibility 0s 700ms; }
+}
+@media (max-width: 960px) { #stLyrics { display: none; } }
+.lyr-bar { transition: translate 560ms var(--ease-drawer) 160ms, visibility 0s; }
+.stage.no-lyrics .lyr-bar { translate: 0 calc(-100% - var(--frame) - 2px); visibility: hidden; transition: translate 340ms var(--ease-in-out), visibility 0s 340ms; }
+
+/* préparation après le démarrage (core/warm.js) : un bouton grisé demande un effet de plus, le plus long à préparer */
+.stage.warm #lyrReport { opacity: .35; }
+.stage.warm :is(#lyrSrcName, .stage-title, .stage-artist)::before { content: 'Waver'; }

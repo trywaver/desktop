@@ -1,0 +1,219 @@
+/* Écran de bienvenue (shell/onboarding.js) : premier lancement, par-dessus la fenêtre.
+   À gauche le formulaire ; à droite Waver en miniature (shell/welcome-preview.js), un calque de la taille de la fenêtre
+   réduit et déplacé par `transform`. Chaque étape a son cadrage (data-step) ; à la fin le calque reprend sa taille et
+   recouvre toute la fenêtre. Seuls transform et opacity sont animés. */
+.ob {
+  --pad: clamp(28px, 4.4vw, 72px);
+  --cam-x: 47vw; --cam-y: 15vh; --cam-s: .74;   /* cadrage de la miniature */
+  position: fixed; inset: 0; z-index: 900; overflow: hidden; isolation: isolate;
+  background: var(--bg); color: var(--text-1); font-family: var(--font-ui);
+}
+.ob .tb-controls { z-index: 3; -webkit-app-region: no-drag; }
+
+/* ---------- barre du haut : marque, étapes ---------- */
+.ob-bar { position: absolute; z-index: 2; inset: 0 0 auto; height: 64px; display: flex; align-items: center; gap: 28px; padding-left: var(--pad); -webkit-app-region: drag; }
+.ob-brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-brand); font-size: 18px; letter-spacing: -.02em; }
+.ob-brand b { font-weight: 800; }
+.ob-mark { display: block; width: 32px; height: 32px; margin-left: -6px; }
+.ob-mark .waver-mark { display: block; overflow: visible; }
+/* étapes : des barres inclinées qui se remplissent dans le sens de la marche */
+.ob-steps { display: flex; gap: 6px; }
+.ob-steps i { position: relative; width: 26px; height: 5px; border-radius: 1px; overflow: hidden; background: rgb(var(--fg) / .14); transform: skewX(var(--slant)); }
+.ob-steps i::after { content: ''; position: absolute; inset: 0; background: var(--accent-fill); transform: translateX(-101%); transition: transform var(--t3) var(--ease-out); }
+.ob-steps i.on::after { transform: none; }
+
+/* ---------- formulaire ---------- */
+.ob-form {
+  position: absolute; z-index: 1; left: var(--pad); top: 64px; bottom: 0; width: min(calc(44vw - var(--pad)), 560px);
+  display: grid; grid-template-rows: minmax(0, 1fr) auto;
+}
+.ob-body { display: grid; align-items: center; min-height: 0; }
+.ob-step { grid-area: 1 / 1; min-width: 0; }
+/* playlists : calé en haut et non centré, pour que le texte ne bouge pas quand une carte d'import s'ajoute dessous */
+.ob[data-step='import'] .ob-step { align-self: start; padding-top: clamp(8px, 10vh, 150px); }
+.ob-title {
+  margin: 0; font-family: var(--font-brand); font-weight: 800; font-size: clamp(38px, 4.5vw, 76px); line-height: 1.02; letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.ob-sub { margin: 14px 0 0; max-width: 44ch; font-size: 15px; line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+/* les boutons gardent leur place d'une étape à l'autre : on avance sans déplacer la souris */
+.ob-foot { display: flex; align-items: center; gap: 10px; padding: 16px 0 clamp(28px, 6.5vh, 64px); }
+.ob-btn { height: 46px; padding: 0 28px; font-size: 15px; }
+/* sur son calque : quand le libellé change de largeur, Chrome laissait un filet de l'ancien bord incliné */
+.ob-btn::before { will-change: transform; }
+.ob-btn.ghost { padding: 0 18px; transition: transform var(--t-press) var(--ease-out), opacity var(--t2) var(--ease), color var(--t1) var(--ease); }
+.ob-btn.off { opacity: 0; pointer-events: none; }
+.ob .btn:disabled { opacity: .4; pointer-events: none; }
+
+/* passage d'une étape à l'autre : l'ancienne s'en va d'un bloc, la nouvelle arrive en vague, ses retards se resserrent.
+   --dir : 1 en avant (tout part vers la gauche), -1 en arrière */
+.ob-step.out { pointer-events: none; animation: obOut 160ms var(--ease-out) both; }
+.ob-step.in > *, .ob.intro .ob-step > * { animation: obIn 520ms var(--ease-out) backwards; }
+.ob-step.in > :nth-child(1) { animation-delay: 60ms; }
+.ob-step.in > :nth-child(2) { animation-delay: 120ms; }
+.ob-step.in > :nth-child(3) { animation-delay: 165ms; }
+.ob-step.in > :nth-child(n + 4) { animation-delay: 200ms; }
+@keyframes obIn { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 28px)); } }
+@keyframes obOut { to { opacity: 0; transform: translateX(calc(var(--dir, 1) * -18px)); } }
+
+/* langue */
+.ob-hello { display: grid; font-size: clamp(52px, 6.4vw, 108px); letter-spacing: -.045em; }
+.ob-hello span { grid-area: 1 / 1; white-space: nowrap; }
+.ob-hello .in { animation: obWordIn 420ms var(--ease-out) backwards 60ms; }
+.ob-hello .out { animation: obWordOut 180ms var(--ease-out) both; }
+@keyframes obWordIn { from { opacity: 0; transform: translateY(.28em); } }
+@keyframes obWordOut { to { opacity: 0; transform: translateY(-.18em); } }
+.ob-langs { display: grid; gap: 6px; margin-top: clamp(20px, 3.6vh, 36px); }
+.ob-lang {
+  position: relative; display: grid; grid-template-columns: 1fr auto 20px; align-items: center; gap: 14px; height: 54px; padding: 0 16px; border-radius: var(--r-3);
+  text-align: left; background: rgb(var(--fg) / .045); transition: background-color var(--t1) var(--ease), transform var(--t-press) var(--ease-out);
+}
+.ob-lang:hover { background: rgb(var(--fg) / .08); }
+.ob-lang:active { transform: scale(.985); }
+.ob-lang::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--accent); opacity: 0; transition: opacity var(--t2) var(--ease); }
+.ob-lang.on::after { opacity: 1; }
+.ob-lang:focus-visible { outline: none; background: rgb(var(--fg) / .1); }
+.ob-lang b { font-size: 16px; font-weight: 600; }
+.ob-lang span { color: var(--text-3); }
+.ob-lang .ico { width: 18px; height: 18px; stroke-width: 2.8; opacity: 0; transform: scale(.7); transition: opacity var(--t2) var(--ease), transform var(--t3) var(--ease-out); }
+.ob-lang.on .ico { opacity: 1; transform: none; }
+
+/* pseudo et photo */
+.ob-who { display: flex; align-items: center; gap: 18px; margin-top: clamp(22px, 4vh, 40px); }
+.ob-face { position: relative; flex: none; width: 76px; height: 76px; border-radius: 50%; transition: transform var(--t-press) var(--ease-out); }
+.ob-face:active { transform: scale(.96); }
+.ob-face-in {
+  display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: rgb(var(--fg) / .09); color: var(--text-1);
+  font: 800 30px/1 var(--font-brand); text-transform: uppercase; transition: background-color var(--t1) var(--ease);
+}
+.ob-face:hover .ob-face-in { background: rgb(var(--fg) / .14); }
+.ob-face-in .ico { width: 30px; height: 30px; color: var(--text-3); }
+.ob-face-in img { width: 100%; height: 100%; object-fit: cover; }
+.ob-face-add { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-fill); color: var(--accent-ink); box-shadow: 0 0 0 3px var(--bg); }
+.ob-face-add .ico { width: 15px; height: 15px; stroke-width: 3; }
+.ob-face:focus-visible { outline: none; }
+.ob-face:focus-visible .ob-face-in { box-shadow: 0 0 0 3px var(--accent); }
+.ob-input {
+  flex: 1; min-width: 0; height: 64px; padding: 0 20px; border: 0; border-radius: var(--r-3); background: rgb(var(--fg) / .06); color: var(--text-1); caret-color: var(--accent);
+  font: 700 clamp(22px, 2.1vw, 30px)/1 var(--font-brand); letter-spacing: -.02em; transition: background-color var(--t1) var(--ease), box-shadow var(--t2) var(--ease);
+}
+.ob-input::placeholder { color: var(--text-4); }
+.ob-input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* thème : les cartes des Réglages (ui/theme-cards.js, styles/settings.css) */
+.ob-step > .theme-grid { margin-top: clamp(20px, 3.6vh, 34px); gap: 16px; }
+.ob .theme-card .tc-prev { transition: transform var(--t2) var(--ease-out), box-shadow var(--t2) var(--ease); }
+.ob .theme-card:active .tc-prev { transform: scale(.98); }
+.ob .theme-card:focus-visible { outline: none; }
+.ob .theme-card:focus-visible .tc-prev { outline: 2px solid rgb(var(--fg) / .35); outline-offset: 3px; }
+/* le réglage vit dans tout l'écran, à la largeur d'un trait : le nouveau thème se découvre d'une diagonale à 13° */
+.ob-wipe::view-transition { pointer-events: none; }
+.ob-wipe::view-transition-old(root) { animation: none; }
+.ob-wipe::view-transition-new(root) { mix-blend-mode: normal; animation: obWipe var(--t4) var(--ease-in-out) both; }
+@keyframes obWipe {
+  from { clip-path: polygon(-20% 0, 0 0, -20% 100%, -20% 100%); }
+  to { clip-path: polygon(-20% 0, 120% 0, 100% 100%, -20% 100%); }
+}
+
+/* playlists : le lien, le service reconnu, ce qui a été importé */
+.ob-import { margin-top: clamp(18px, 3.2vh, 32px); }
+.ob-link { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 10px 0 16px; border-radius: var(--r-3); background: rgb(var(--fg) / .06); cursor: text; transition: box-shadow var(--t2) var(--ease); }
+.ob-link:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
+.ob-link > .ico { flex: none; width: 18px; height: 18px; color: var(--text-3); }
+.ob-link input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--text-1); font-size: 15px; }
+.ob-link input:focus { outline: none; }
+.ob-link input::placeholder { color: var(--text-4); }
+.ob-link input:read-only { color: var(--text-3); }
+.ob-services { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; padding-left: 2px; font-size: 13px; font-weight: 500; color: var(--text-3); }
+.ob-services span { transition: opacity var(--t2) var(--ease), color var(--t2) var(--ease); }
+.ob-services.found span { opacity: .4; }
+.ob-services.found .on { opacity: 1; color: var(--text-1); }
+.ob-jobs { display: grid; gap: 6px; max-height: 210px; margin-top: 14px; overflow-y: auto; scrollbar-width: none; border-radius: var(--r-3); }
+.ob-jobs:empty { display: none; }
+.ob-job {
+  position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr) 24px; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px 8px 8px; overflow: hidden;
+  border-radius: var(--r-3); background: rgb(var(--fg) / .06);
+}
+.ob-job { animation: obJob var(--t3) var(--ease-out) backwards; }
+@keyframes obJob { from { opacity: 0; transform: translateY(-8px); } }
+.ob-job-art { display: grid; place-items: center; width: 48px; height: 48px; overflow: hidden; border-radius: var(--r-2); background: rgb(var(--fg) / .07); color: var(--text-3); }
+.ob-job-art .ico { width: 20px; height: 20px; }
+.ob-job-art > img { width: 100%; height: 100%; object-fit: cover; }
+.ob-job.done .ob-job-art > * { animation: fadeIn var(--t3) var(--ease-out) backwards; }
+.ob-job-t { display: grid; gap: 2px; }
+.ob-job-t b, .ob-job-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ob-job-t b { font-size: 15px; font-weight: 600; }
+.ob-job-t small { font-size: 13px; line-height: 17px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ob-job-t small:empty { display: none; }
+.ob-job.error .ob-job-art { color: var(--danger); }
+.ob-job.error :is(b, small) { white-space: normal; }
+.ob-job-ok .ico { display: block; width: 20px; height: 20px; stroke-width: 2.8; animation: obCheck var(--t3) var(--ease-out) backwards; }
+@keyframes obCheck { from { opacity: 0; transform: scale(.6); } }
+.ob-job-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(var(--fg) / .08); transition: opacity var(--t3) var(--ease); }
+.ob-job-bar i { display: block; height: 100%; background: var(--accent-fill); transform: scaleX(var(--p, 0)); transform-origin: 0 50%; transition: transform var(--t2) var(--ease-out); }
+.ob-job:not(.busy) .ob-job-bar { opacity: 0; }
+/* la playlist se lit : pas encore de total, un trait passe */
+.ob-job.wait .ob-job-bar i { width: 30%; transform: none; transition: none; animation: obWait 1.1s var(--ease-in-out) infinite; }
+@keyframes obWait { from { transform: translateX(-100%); } to { transform: translateX(334%); } }
+.ob-folder { margin: 10px 0 0 -14px; padding: 0 16px 0 14px; font-size: 14px; }
+
+/* ---------- la miniature ---------- */
+.ob-app {
+  position: absolute; inset: 0; z-index: 0; display: grid; overflow: hidden; border-radius: 18px; pointer-events: none; background: var(--chrome);
+  grid-template-columns: var(--side-w) minmax(0, 1fr) 0px; grid-template-rows: var(--top-h) minmax(0, 1fr);
+  transform-origin: 0 0; transform: translate(var(--cam-x), var(--cam-y)) scale(var(--cam-s));
+  box-shadow: 0 0 0 1.5px rgb(var(--fg) / .14), 0 50px 120px -40px rgb(0 0 0 / .7);
+  transition: transform 760ms var(--ease-in-out);
+}
+:root[data-theme='papier'] .ob-app { box-shadow: 0 0 0 1.5px rgb(var(--fg) / .1), 0 50px 110px -50px rgb(var(--fg) / .45); }
+/* cadrages : large sur l'accueil, de près sur la salutation, un pas en arrière pour les goûts, l'appli entière pour le
+   thème, les affiches pour l'import */
+.ob[data-step='you'] { --cam-x: 46vw; --cam-y: 13vh; --cam-s: .9; }
+.ob:is([data-step='genres'], [data-step='levels']) { --cam-x: 48vw; --cam-y: 16vh; --cam-s: .66; }
+.ob[data-step='artists'] { --cam-x: 48vw; --cam-y: 12vh; --cam-s: .7; }
+.ob[data-step='theme'] { --cam-x: 48vw; --cam-y: 25vh; --cam-s: .49; }
+.ob[data-step='import'] { --cam-x: 47vw; --cam-y: 10vh; --cam-s: .8; }
+/* le vrai cadre, tenu immobile : ni zone de déplacement, ni cascade d'entrée, ni état d'attente de l'appli */
+.ob-app, .ob-app * { -webkit-app-region: initial !important; }
+.ob .ob-app .view { opacity: 1; overflow: hidden; }
+.ob-app .fcard, .ob-app .nav-item.active::before, .ob-app .nav-item.active .ico.on { animation: none; }
+.ob-app .shelf { overflow: hidden; }
+.ob-app .lcd-idle { display: grid; }
+.ob-app .dim { opacity: .4; }
+.ob-app .view > section { margin-top: 0; }
+.ob-app .view > section + section { margin-top: var(--s10); }
+/* cases vides : immobiles, elles ne scintillent que pendant un import */
+.ob-app:not(.busy) .sk :is(.card-art, .bar) { animation: none; background: var(--bg-raised); }
+@media (max-width: 1180px) { .ob-app .oa-1180 { display: none; } }
+@media (max-width: 960px) { .ob-app .oa-960 { display: none; } }
+
+/* ---------- entrée : le logo d'abord, puis le texte, puis la miniature ---------- */
+.ob.intro .ob-mark { animation: obMark 1150ms both; }
+@keyframes obMark {
+  0%, 48% { transform: translate(calc(50vw - var(--pad) - 10px), calc(50vh - 32px)) scale(4.5); animation-timing-function: var(--ease-in-out); }
+  100% { transform: none; }
+}
+/* le logo tombe à sa place */
+.ob.intro .ob-mark .waver-mark { animation: obDrop 460ms var(--ease-out) backwards; }
+@keyframes obDrop { from { opacity: 0; transform: translate(2.4px, -10px); } }
+.ob.intro :is(.ob-brand b, .ob-steps, .ob-foot) { animation: fadeIn 420ms var(--ease-out) 1050ms backwards; }
+.ob.intro .ob-step > * { --dir: 0; animation-name: obRise; animation-delay: 860ms; }
+.ob.intro .ob-step > :nth-child(2) { animation-delay: 930ms; }
+.ob.intro .ob-step > :nth-child(3) { animation-delay: 985ms; }
+@keyframes obRise { from { opacity: 0; transform: translateY(22px); } }
+.ob.intro .ob-app { animation: obApp 900ms var(--ease-out) 900ms backwards; }
+@keyframes obApp { from { opacity: 0; transform: translate(calc(var(--cam-x) + 9vw), var(--cam-y)) scale(var(--cam-s)); } }
+
+/* ---------- sortie : on entre dans Waver ---------- */
+.ob.enter-app { --cam-x: 0px; --cam-y: 0px; --cam-s: 1; }
+.ob.enter-app .ob-app { z-index: 2; border-radius: 0; transition: transform 900ms var(--ease-in-out), border-radius 900ms var(--ease-in-out); }
+.ob.enter-app :is(.ob-form, .ob-bar) { animation: obOut 200ms var(--ease-out) both; }
+
+/* fenêtres basses */
+@media (max-height: 720px) {
+  .ob-title { font-size: clamp(34px, 3.8vw, 56px); }
+  .ob-hello { font-size: clamp(48px, 5.4vw, 84px); }
+  .ob-sub { margin-top: 10px; font-size: 14px; }
+  .ob-lang { height: 48px; }
+  .ob-jobs { max-height: 100px; }
+}

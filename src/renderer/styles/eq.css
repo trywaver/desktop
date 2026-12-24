@@ -1,0 +1,74 @@
+/* Page Son (cartes, qualité) et égaliseur de la barre du lecteur. */
+
+/* ---------- page Son : cartes ---------- */
+.snd .form-section {
+  padding: 22px 24px; border-radius: 24px;
+  background: linear-gradient(180deg, rgb(var(--fg) / .03), rgb(var(--fg) / .012)); box-shadow: inset 0 0 0 1px var(--line);
+}
+.snd .form-section + .form-section { margin-top: var(--s6); }
+
+/* ---------- qualité du streaming : débit et fréquence réels ---------- */
+.qseg button { height: auto; padding: 6px 16px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.qseg b { font-size: 13px; font-weight: 650; color: inherit; }
+.qseg small { font-size: 11px; font-weight: 500; color: var(--text-3); }
+.qseg button.on small { color: var(--text-2); }
+
+/* ---------- lecture : largeur stéréo ---------- */
+.wid-val { font-family: var(--font-brand); font-stretch: 112.5%; font-size: 20px; font-weight: 700; color: var(--accent); }
+.wid-val.mono { color: var(--text-1); }
+
+.eq-auto-genre { font-weight: 400; color: var(--text-3); }
+
+/* ---------- égaliseur compact (bouton de la barre du lecteur, shell/eq-pop.js) : vitre sombre arrondie ---------- */
+.eq-pop {
+  position: fixed; z-index: 60; width: 304px; padding: 14px; border-radius: 16px;
+  background: rgb(var(--raised-rgb) / .92); backdrop-filter: blur(28px) saturate(1.4); color: var(--text-1);
+  box-shadow: inset 0 0 0 1px rgb(var(--fg) / .09), 0 24px 60px -18px rgb(0 0 0 / .8); -webkit-app-region: no-drag;
+  opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.98); transform-origin: 50% 0;
+  transition: opacity .16s var(--ease), transform .22s var(--ease-out), visibility 0s .22s;
+}
+.eq-pop.open { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+#eqBtn.on { color: var(--chrome-ico-hover); background: var(--selected); }
+.eqp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.eqp-head > div, .eqp-auto > div { flex: 1; min-width: 0; }
+.eqp-head b { display: block; font-size: 15px; font-weight: 600; }
+.eqp-auto b { display: block; font-size: 13px; font-weight: 600; }
+.eqp-head small, .eqp-auto small { display: block; margin-top: 2px; font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eqp-auto { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 9px 10px; border-radius: 10px; background: rgb(var(--fg) / .05); }
+.eqp-auto .ico { width: 16px; height: 16px; flex: none; color: var(--text-3); transition: color var(--t2); }
+.eqp-auto.on .ico { color: var(--text-1); }
+.eqp-tabs { display: flex; gap: 2px; margin-top: 12px; padding: 3px; border-radius: 10px; background: rgb(var(--fg) / .06); }
+.eqp-tabs button { flex: 1; height: 28px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--text-3); transition: background-color var(--t1), color var(--t1); }
+.eqp-tabs button:hover { color: var(--text-1); }
+.eqp-tabs button.on { background: rgb(var(--fg) / .14); color: var(--text-1); }
+.eqp-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.eqp-presets button {
+  height: 30px; padding: 0 6px; border-radius: 8px; background: rgb(var(--fg) / .07); font-size: 12px; font-weight: 600; color: var(--text-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color var(--t1), color var(--t1);
+}
+.eqp-presets button:hover { background: rgb(var(--fg) / .12); color: var(--text-1); }
+.eqp-presets button.on { background: var(--accent-fill); color: var(--accent-ink); }
+.eqp-presets p { grid-column: 1 / -1; margin: 4px 2px; font-size: 12px; line-height: 17px; color: var(--text-3); }
+.eqp-bands { display: flex; justify-content: space-between; margin-top: 14px; padding: 0 2px; transition: opacity var(--t2); }
+.eqp-bands.off { opacity: .4; }
+.eqp-band { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 24px; }
+.eqp-band span { font-size: 10.5px; font-weight: 600; color: var(--text-2); }
+.eqp-band small { font-size: 10px; color: var(--text-3); }
+.eqp-track { position: relative; width: 6px; height: 116px; border-radius: 3px; background: rgb(var(--fg) / .1); cursor: ns-resize; touch-action: none; }
+.eqp-track::before { content: ''; position: absolute; inset: 0 -9px; } /* zone de prise plus large que la piste */
+.eqp-track::after { content: ''; position: absolute; left: -3px; right: -3px; top: 50%; height: 1px; background: rgb(var(--fg) / .2); } /* 0 dB */
+.eqp-track i {
+  position: absolute; z-index: 1; left: 50%; top: calc(var(--y) * 100%); width: 20px; height: 12px; margin: -6px 0 0 -10px; border-radius: 4px;
+  background: #e9e9eb; box-shadow: 0 2px 6px rgb(0 0 0 / .5); transition: top .12s var(--ease-out); pointer-events: none;
+}
+.eqp-band.drag .eqp-track i { transition: none; }
+/* Perso : enregistrer la courbe, supprimer le réglage choisi */
+.eqp-tools { display: flex; gap: 6px; margin-top: 6px; }
+.eqp-tools button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  color: var(--text-2); border: 1px dashed var(--line-strong); transition: border-color var(--t1), color var(--t1), opacity var(--t1); }
+.eqp-tools button:first-child { flex: 1; }
+.eqp-tools button:last-child { width: 34px; border-style: solid; }
+.eqp-tools button:hover { color: var(--text-1); border-color: var(--text-3); }
+.eqp-tools button:disabled { opacity: .35; pointer-events: none; }
+.eqp-tools .ico { width: 14px; height: 14px; }
+.eqp-presets:empty { display: none; }

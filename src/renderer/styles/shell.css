@@ -1,0 +1,496 @@
+/* Cadre : rail de navigation à gauche (déplié par le menu), barre du lecteur en haut (transport, écran, outils),
+   contenu, panneau (file d'attente, paroles). Le cadre est un ton au-dessus du contenu, séparé par des filets. */
+
+body {
+  display: grid;
+  grid-template-columns: var(--side-w) minmax(0, 1fr) 0px;
+  grid-template-rows: var(--top-h) minmax(0, 1fr);
+  background: var(--chrome);
+}
+body.panel-open { grid-template-columns: var(--side-w) minmax(0, 1fr) var(--panel-w); }
+
+/* ---------- rail ---------- */
+.sidebar {
+  grid-row: 1 / 3; grid-column: 1; position: relative; z-index: 30;
+  display: flex; flex-direction: column; align-items: stretch; width: var(--side-w); min-height: 0;
+  padding: 0 8px 12px; background-color: var(--chrome); border-right: 0; overflow: hidden;
+  transition: width 260ms var(--ease-drawer), box-shadow 260ms var(--ease), background-color var(--t2) var(--ease);
+}
+/* le logo Waver est centré sur la ligne des commandes du lecteur (34 px du haut), Retour et Menu juste dessous */
+.rail-top { min-height: var(--top-h); flex: none; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; padding: 16px 0 8px; -webkit-app-region: drag; }
+.rail-top > * { -webkit-app-region: no-drag; }
+.rail-top .nav-item { height: 36px; }
+.rail-brand { display: none; }
+.sidebar:not(.expanded) .rail-brand { display: grid; place-items: center; order: -1; height: 36px; }
+.sidebar:not(.expanded) .rail-brand span, .sidebar:not(.expanded) .rail-brand rect { display: none; }
+.sidebar:not(.expanded) .rail-brand .waver-mark { width: 30px; height: 30px; }
+.mac .rail-top { min-height: calc(var(--top-h) + 22px); padding-top: 22px; }
+
+.nav, .nav-section { position: relative; display: flex; flex-direction: column; gap: 4px; flex: none; }
+.nav + .nav, .nav + .nav-section, .nav-section + .nav { margin-top: 12px; padding-top: 12px; }
+.nav + .nav::before, .nav + .nav-section::before, .nav-section + .nav::before {
+  content: ''; position: absolute; top: 0; left: 8px; right: 8px; height: 1px; background: var(--line);
+}
+.sidebar:not(.expanded) :is(.nav + .nav, .nav + .nav-section, .nav-section + .nav)::before { left: calc(50% - 12px); right: calc(50% - 12px); background: var(--line-strong); }
+.nav-section { flex: 1 1 auto; min-height: 0; }
+.nav.foot { margin-top: auto; }
+.nav-head { display: none; }
+
+.nav-item {
+  position: relative; display: flex; align-items: center; gap: 14px; flex: none; height: 40px; padding: 0 10px; border-radius: 9px;
+  color: var(--chrome-ico); cursor: pointer; white-space: nowrap; overflow: hidden; text-align: left;
+  transition: background-color var(--t1) var(--ease), color var(--t1) var(--ease);
+}
+.nav-item .ico { width: 20px; height: 20px; transition: transform var(--t2) var(--spring); }
+.nav-item:hover { background: var(--hover); color: var(--chrome-ico-hover); }
+.nav-item:hover .ico { transform: translateY(-1px); }
+.nav-item:active { background: var(--selected); }
+.nav-item:active .ico { transform: scale(.92); }
+/* deux dessins par entrée (ui/icons.js) : au trait au repos, plein sur la page en cours */
+.nav-item .ico.on, .nav-item.active .ico.off { display: none; }
+.nav-item.active .ico.on { display: block; animation: navPop var(--t3) var(--spring); }
+@keyframes navPop { from { transform: scale(.8); } }
+.nav-item:disabled { opacity: .35; background: none; }
+/* page en cours : fond discret, dessin plein, et une goutte d'accent inclinée à 13° comme les pochettes Waver, qui
+   tombe à sa place */
+.nav-item.active { background: var(--selected); color: var(--text-1); }
+.nav-item.active::before {
+  content: ''; position: absolute; left: 4px; top: 50%; width: 4px; height: 18px; margin-top: -9px; border-radius: 2px; background: var(--accent-fill);
+  transform: skewX(var(--slant)); animation: navDrop var(--t3) var(--ease-out);
+}
+@keyframes navDrop { from { opacity: 0; transform: translateY(-12px) skewX(var(--slant)) scaleY(.6); } }
+.nav-label { font-size: 15px; font-weight: 500; opacity: 0; transition: opacity var(--t2) var(--ease); overflow: hidden; text-overflow: ellipsis; }
+
+/* avatar (réglages) : initiale du pseudo */
+.avatar {
+  display: grid; place-items: center; width: 24px; height: 24px; flex: none; margin-left: -2px; border-radius: 50%;
+  background: rgb(var(--fg) / .16); color: var(--text-1); font-size: 13px; font-weight: 700; text-transform: uppercase;
+}
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar.photo { background: none; box-shadow: inset 0 0 0 1px rgb(var(--fg) / .12); }
+.nav-item.me.active .avatar.photo { box-shadow: 0 0 0 2px var(--accent); }
+.nav-item.me.active::before { display: none; }
+
+/* playlists : vignettes dans le rail, nom à côté quand il est déplié */
+.playlists {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px;
+  overflow-y: auto; overflow-x: hidden; padding: 2px 0 6px; scrollbar-width: none;
+}
+.playlists::-webkit-scrollbar { display: none; }
+/* rail fin (56 px) : vignettes de 28 px, centrées */
+.nav-item.pl { height: 44px; padding: 0 6px; }
+.pl-thumb { width: 28px; height: 28px; border-radius: 6px; overflow: hidden; flex: none; background: var(--bg-raised); }
+.pl-thumb img, .pl-thumb .gen { width: 100%; height: 100%; object-fit: cover; }
+.nav-item.pl.drop-target { background: var(--accent-dim); box-shadow: inset 0 0 0 1px var(--accent); }
+/* ranger une playlist : c'est toute la ligne qu'on glisse, pas l'image ; le trait montre où elle ira */
+.nav-item.pl .pl-thumb { pointer-events: none; }
+.nav-item.pl.dragging { opacity: .4; }
+.nav-item.pl:is(.drop-before, .drop-after)::after {
+  content: ''; position: absolute; z-index: 1; left: 3px; right: 3px; height: 2px; border-radius: 1px; background: var(--accent); pointer-events: none;
+}
+.nav-item.pl.drop-before::after { top: 0; }
+.nav-item.pl.drop-after::after { bottom: 0; }
+
+/* menu : le rail se déplie par-dessus la page, avec les libellés */
+.sidebar.expanded { width: var(--flyout-w); box-shadow: 18px 0 48px -16px rgb(0 0 0 / .5); }
+.sidebar.expanded .nav-label { opacity: 1; }
+.sidebar.expanded .nav-head {
+  display: block; padding: 2px 14px 8px; color: var(--text-3); white-space: nowrap;
+}
+.sidebar.expanded .rail-top { flex-direction: row; align-items: center; justify-content: flex-start; padding: 0; }
+.sidebar.expanded .rail-brand { display: flex; align-items: center; gap: 8px; margin-left: 6px; font-family: var(--font-brand); font-stretch: var(--label-wdth); font-weight: 700; font-size: 17px; letter-spacing: .02em; white-space: nowrap; }
+.flyout-scrim { position: fixed; inset: 0; z-index: 29; display: none; }
+body.flyout .flyout-scrim { display: block; }
+
+.waver-mark { flex: none; }
+
+/* infobulle du rail (replié seulement) */
+.tooltip {
+  position: fixed; z-index: 60; transform: translate(-4px, -50%); opacity: 0; pointer-events: none;
+  padding: 5px 9px; border-radius: var(--r-1); background: var(--bg-overlay); box-shadow: var(--float);
+  font-size: 13px; font-weight: 500; white-space: nowrap; transition: opacity var(--t1) var(--ease), transform var(--t2) var(--ease-out);
+}
+.tooltip.show { opacity: 1; transform: translate(0, -50%); }
+
+/* ---------- barre du lecteur ---------- */
+/* trois colonnes qui ne se chevauchent jamais : le transport et les outils gardent leur largeur, l'écran prend le
+   reste (avant, à 1300 px, l'écran passait par-dessus le bouton Répéter) */
+.topbar {
+  grid-row: 1; grid-column: 2 / 4; position: relative; z-index: 20;
+  /* disposition Apple Music : commandes à gauche, écran au centre de la FENÊTRE, outils à droite, boutons de fenêtre
+     collés en haut à droite. Les deux côtés ont la même largeur (1fr) ; trop étroits, ils prennent leur contenu */
+  display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; column-gap: var(--s6);
+  min-width: 0; padding-left: 0; border-bottom: 0;
+  -webkit-app-region: drag;
+}
+/* la barre commence après le rail : l'écran recule de la moitié du rail pour être centré sur toute la fenêtre */
+.topbar .lcd { justify-self: center; width: clamp(320px, 36vw, 560px); translate: calc(var(--side-w) / -2) 0; }
+.topbar button, .topbar .lcd, .topbar .volume { -webkit-app-region: no-drag; }
+.tb-left, .tb-right { display: flex; align-items: center; min-width: 0; }
+.tb-left { justify-self: start; padding-left: 36px; }
+/* à droite, la place des boutons de fenêtre (3 × 46 px) plus un espace */
+.tb-right { justify-self: end; justify-content: flex-end; gap: 6px; margin-right: 160px; }
+.mac .tb-right { margin-right: var(--s5); }
+.topbar .icon-btn { color: var(--chrome-ico); border-radius: 8px; }
+.topbar .icon-btn:hover { color: var(--chrome-ico-hover); background: var(--hover); }
+.topbar .icon-btn.on { color: var(--accent); }
+/* commandes façon Apple Music : icônes fines et grises, sans fond au survol (elles s'éclairent seulement), Lecture
+   à peine plus grande que ses voisines ; un appui les enfonce légèrement */
+.transport { display: flex; align-items: center; gap: 2px; }
+.tb-right .icon-btn { width: 36px; height: 36px; transition: color .18s var(--ease), transform var(--t-press) var(--ease-out); }
+.tb-right .icon-btn .ico { width: 22px; height: 22px; stroke-width: 2.2; }
+.tb-right .icon-btn:hover { background: none; }
+.tb-right .icon-btn:active { transform: scale(.95); }
+.topbar .transport .icon-btn { width: 38px; height: 38px; border-radius: 8px; transition: color .18s var(--ease), transform .18s var(--ease-out), opacity .18s var(--ease); }
+.topbar .transport .icon-btn .ico { width: 19px; height: 19px; }
+.topbar .transport .icon-btn:hover { background: none; }
+/* Lecture : même taille et même gris que ses voisines (comme Apple Music) */
+.topbar .transport .play-btn { width: 38px; height: 38px; margin: 0; background: none; color: var(--chrome-ico); }
+.topbar .transport .play-btn .ico { width: 21px; height: 21px; }
+.topbar .transport .play-btn:hover { background: none; transform: none; color: var(--chrome-ico-hover); }
+.topbar .transport .icon-btn:active { transform: scale(.95); }
+body.buffering .topbar .play-btn { opacity: .55; }
+/* Précédent / Suivant désactivés quand rien ne joue (état « disabled » du transport) */
+body:not(.has-track) #prevBtn, body:not(.has-track) #nextBtn,
+body:not(.has-track) #stPrev, body:not(.has-track) #stNext {
+  color: var(--text-4); opacity: .4; pointer-events: none;
+}
+
+/* l'écran du lecteur : pochette, titre, artiste, progression ; le logo Waver quand rien ne joue */
+.lcd {
+  position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center;
+  height: 52px; border-radius: 8px; overflow: hidden;
+  /* vitre : ce qui passe sous la barre reste deviné, jamais lisible à travers le titre */
+  background: rgb(var(--chrome-rgb) / .58); backdrop-filter: blur(24px) saturate(1.5);
+  box-shadow: inset 0 0 0 .5px rgb(var(--fg) / .12), 0 6px 20px -12px rgb(0 0 0 / .55);
+  transition: background-color .4s var(--ease), box-shadow .4s var(--ease);
+}
+/* clip-path et pas seulement overflow : la pochette qui glisse au changement de morceau est sur son propre calque, et
+   un calque animé échappe aux coins arrondis de l'écran (la pochette sortait en coins carrés) */
+.lcd-cover { position: relative; width: 52px; height: 52px; background: rgb(var(--fg) / .06); display: grid; place-items: center; overflow: hidden; clip-path: inset(0 round 8px 0 0 8px); cursor: pointer; }
+.lcd-cover img, .lcd-cover .gen { width: 100%; height: 100%; object-fit: cover; }
+.lcd-cover:empty::before { content: ''; width: 24px; height: 24px; border-radius: 4px; background: rgb(var(--fg) / .1); }
+/* changement de titre (shell/dock.js : swapTrack) : les pochettes se croisent en glissant, l'ancienne s'efface */
+.lcd-art { position: absolute; inset: 0; }
+.lcd-art.in { animation: lcdArtIn 300ms var(--ease-out) both; }
+.lcd-art.out { animation: lcdArtOut 200ms var(--ease-out) both; }
+@keyframes lcdArtIn { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 30%)) scale(.96); filter: blur(2px); } }
+@keyframes lcdArtOut { to { opacity: 0; transform: translateX(calc(var(--dir, 1) * -30%)) scale(.96); filter: blur(2px); } }
+.lcd-body { position: relative; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 0 16px; }
+.lcd-meta { min-width: 0; text-align: center; padding-bottom: 4px; }
+.lcd-meta.swap .lcd-title { animation: metaIn 300ms var(--ease-out) both; }
+.lcd-meta.swap .lcd-artist { animation: metaIn 300ms var(--ease-out) 40ms both; }
+.lcd-ghost { position: absolute; left: 16px; right: 16px; pointer-events: none; animation: metaOut 200ms var(--ease-out) both; }
+@keyframes metaOut { to { opacity: 0; transform: translateY(-6px); filter: blur(2px); } }
+.lcd .seekbar.seek-reset .fill { transition: width .6s var(--ease-out), background-color var(--t1) var(--ease); }
+.lcd .seekbar.seek-reset .knob { transition: left .6s var(--ease-out); }
+.lcd-title { font-size: 14px; line-height: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lcd-artist { font-size: 12.5px; line-height: 17px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lcd-artist a { cursor: pointer; }
+.lcd-artist a:hover { color: var(--text-1); text-decoration: underline; text-underline-offset: 2px; }
+.lcd-artist .sep { color: var(--text-4); }
+.lcd-idle { position: absolute; inset: 0; display: none; place-items: center; color: var(--text-3); }
+.lcd-idle .waver-mark { color: rgb(var(--fg) / .5); }
+body:not(.has-track) .lcd-idle { display: grid; }
+body:not(.has-track) .lcd-meta, body:not(.has-track) .lcd-seek, body:not(.has-track) .lcd-side { visibility: hidden; }
+body:not(.has-track) .lcd-cover { pointer-events: none; }
+/* progression : un trait fin en bas de l'écran ; au survol, les temps apparaissent et le trait s'épaissit */
+.lcd-seek { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 8px; height: 14px; padding: 0 0 0; }
+.lcd-seek .time { width: 38px; flex: none; font-size: 11px; font-weight: 500; color: var(--text-3); text-align: center; opacity: 0; transition: opacity var(--t2) var(--ease); }
+.lcd:hover .lcd-seek .time { opacity: 1; }
+.lcd-seek .slider { height: 14px; align-self: flex-end; }
+.lcd .seekbar .rail { height: 2px; border-radius: 2px; background: rgb(var(--fg) / .12); transition: height .18s var(--ease); }
+.lcd .seekbar .fill { background: rgb(var(--fg) / .55); }
+.lcd .seekbar:hover .rail, .lcd .seekbar.drag .rail { height: 4px; }
+.lcd .seekbar:hover .fill, .lcd .seekbar.drag .fill { background: var(--text-1); }
+.lcd .seekbar .knob { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+.lcd .hover-time { bottom: 18px; }
+.lcd-side { display: flex; align-items: center; gap: 2px; padding-right: 8px; }
+.lcd-side .icon-btn { width: 34px; height: 34px; color: var(--text-3); opacity: 0; transition: opacity var(--t2) var(--ease), color var(--t1); }
+.lcd:hover .lcd-side .icon-btn, .lcd-side .like-btn.on, .lcd-side .icon-btn:focus-visible { opacity: 1; }
+.lcd-side .icon-btn:hover { color: var(--text-1); }
+.lcd-side .like-btn.on { color: var(--accent); }
+.lcd-quality { display: flex; margin-right: 4px; }
+.lcd-quality:empty { display: none; }
+.lcd-quality .qbadge { height: 18px; font-size: 11px; padding: 0 6px; }
+
+/* fond du lecteur : la pochette en cours, floutée (calculée une fois), et deux de ses couleurs. C'est une seule image
+   de --tw × --th partagée entre la barre et le haut du contenu (décalée de --ty dans chacun) : elle part de la barre
+   et se fond en dégradé dans la page, sans bord. Tout fond d'un titre à l'autre */
+/* les deux couleurs (posées sur body par shell/dock.js : --tb-src1/2) ne sont animées que sur les deux calques qui
+   les utilisent : une transition sur body ferait recalculer le style de toute la page à chaque image */
+@property --tb-c1 { syntax: '<color>'; inherits: false; initial-value: transparent; }
+@property --tb-c2 { syntax: '<color>'; inherits: false; initial-value: transparent; }
+body { --tw: calc(100vw - var(--side-w)); --th: calc(var(--top-h) + 340px); }
+.main::before, .main::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1s var(--ease);
+}
+.main::before {
+  background: var(--tb-art, none) 0 calc((var(--th) - var(--tw)) * .45) / var(--tw) var(--tw) no-repeat;
+  mask: radial-gradient(52% 78% at 50% 16%, #000, rgb(0 0 0 / .5) 45%, transparent) 0 0 / var(--tw) var(--th) no-repeat;
+}
+.main::after {
+  --tb-c1: var(--tb-src1, transparent); --tb-c2: var(--tb-src2, transparent);
+  transition: opacity 1s var(--ease), --tb-c1 1.2s var(--ease), --tb-c2 1.2s var(--ease);
+  background:
+    radial-gradient(36% 62% at 0% 20%, color-mix(in srgb, var(--tb-c1) 50%, transparent), transparent 75%) 0 0 / var(--tw) var(--th) no-repeat,
+    radial-gradient(36% 62% at 100% 6%, color-mix(in srgb, var(--tb-c2) 40%, transparent), transparent 75%) 0 0 / var(--tw) var(--th) no-repeat;
+}
+body.cover-tint .main::before { opacity: .5; }
+body.cover-tint .main::after { opacity: 1; }
+:root[data-theme='papier'] body.cover-tint .main::before { opacity: .25; }
+
+/* ---- la barre flotte sur la page (façon Apple Music) ----
+   Le contenu (.main) monte jusqu'en haut de la fenêtre et passe sous la barre : la photo d'un artiste, le halo d'un
+   album ou la teinte du titre en cours continuent derrière les commandes.
+   Fond opaque (le cas normal) : aucun voile. La barre, le rail et les marges ont exactement la même couleur
+   (--chrome) : un seul cadre continu, noir pur sur Béton, sans bande grise ni trait vertical entre la barre et le rail.
+   Fond d'écran perso : un voile en dégradé part du haut de la fenêtre et s'efface sous la barre, teinté
+   de la pochette en cours, pour garder les commandes lisibles sur l'image. */
+body { --bar-veil: 0; }
+body.has-wall { --bar-veil: .5; }
+.topbar, body.has-wall .topbar { background: none !important; border-bottom-color: transparent; }
+.topbar::after {
+  content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: calc(100% + 32px); pointer-events: none;
+  --veil: color-mix(in srgb, var(--tb-src1, rgb(var(--bg-rgb))) 14%, rgb(var(--bg-rgb)));
+  background: linear-gradient(180deg, var(--veil) 0%, color-mix(in srgb, var(--veil) 86%, transparent) 34%,
+    color-mix(in srgb, var(--veil) 60%, transparent) 55%, color-mix(in srgb, var(--veil) 32%, transparent) 69%,
+    color-mix(in srgb, var(--veil) 10%, transparent) 86%, transparent 100%);
+  opacity: var(--bar-veil); transition: opacity .6s var(--ease);
+}
+/* l'écran devient une vitre posée sur la pochette */
+.topbar.tinted .lcd {
+  background: rgb(var(--chrome-rgb) / .4); backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px rgb(var(--fg) / .1), 0 8px 22px -12px rgb(0 0 0 / .6);
+}
+.topbar.tinted .lcd .seekbar .rail { background: rgb(var(--fg) / .16); }
+.topbar.tinted .lcd .seekbar .fill { background: rgb(var(--fg) / .8); }
+
+/* volume : le curseur s'ouvre sous l'icône */
+.volume { position: relative; }
+/* panneau du volume (façon Apple Music) : s'ouvre au clic sur l'icône, en vitre arrondie avec un filet clair ;
+   petit haut-parleur (coupe le son), curseur, grand haut-parleur */
+.vol-pop {
+  position: absolute; z-index: 40; top: calc(100% + 8px); left: 50%; width: 236px; margin-left: -118px; padding: 8px 10px;
+  display: flex; align-items: center; gap: 8px;
+  border-radius: 12px; background: rgb(var(--chrome-rgb) / .78); backdrop-filter: blur(24px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px rgb(var(--fg) / .16), 0 12px 32px -10px rgb(0 0 0 / .6);
+  opacity: 0; visibility: hidden; transform: translateY(-4px) scale(.97); transform-origin: 50% 0;
+  transition: opacity .16s var(--ease), transform .22s var(--ease-out), visibility 0s .22s;
+}
+.vol-end { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--chrome-ico); }
+.vol-end .ico { width: 17px; height: 17px; }
+button.vol-end { transition: color .15s var(--ease), transform .15s var(--ease-out); }
+button.vol-end:hover { color: var(--chrome-ico-hover); }
+button.vol-end:active { transform: scale(.9); }
+.vol-pop { -webkit-app-region: no-drag; } /* le haut du panneau chevauche la barre, qui sert à déplacer la fenêtre */
+.volume.open .vol-pop { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+/* curseur : piste fine, remplissage à la couleur d'accent, bouton rond toujours visible (point d'accent cerclé de clair) */
+.slider.volbar .rail, .slider.volbar:hover .rail, .slider.volbar.drag .rail { height: 4px; border-radius: 2px; background: rgb(var(--fg) / .22); }
+.slider.volbar .fill, .slider.volbar:hover .fill, .slider.volbar.drag .fill { background: var(--accent-fill); }
+.slider.volbar .knob {
+  width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--accent-fill); transform: none; opacity: 1;
+  box-shadow: 0 0 0 3px rgb(236 236 240), 0 1px 5px 3px rgb(0 0 0 / .35); transition: transform .15s var(--ease-out);
+}
+.slider.volbar:hover .knob, .slider.volbar.drag .knob { transform: scale(1.15); }
+
+/* boutons de fenêtre : centrés sur la barre, à la hauteur des autres outils (avant : collés en haut, décalés par
+   rapport aux icônes), séparés des outils par un filet */
+/* boutons de fenêtre façon Windows : collés en haut à droite, 46 × 32 px, sans arrondi */
+.tb-controls { position: absolute; z-index: 1; top: 0; right: 0; display: flex; height: 32px; }
+.mac .tb-controls { display: none; }
+.tb-controls button { width: 46px; border-radius: 0; display: grid; place-items: center; color: var(--chrome-ico); transition: background-color var(--t1) var(--ease), color var(--t1) var(--ease); }
+.tb-controls button:hover { background: var(--hover); color: var(--chrome-ico-hover); }
+.tb-controls button.close:hover { background: #c42b1c; color: #fff; }
+.tb-controls svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1; shape-rendering: crispEdges; }
+
+@media (max-width: 1180px) {
+  .topbar { column-gap: var(--s3); }
+  #outBtn, #miniBtn, .lcd-quality { display: none; }
+}
+@media (max-width: 960px) {
+  .topbar .transport #shuffleBtn, .topbar .transport #repeatBtn { display: none; }
+}
+
+/* ---------- contenu ---------- */
+/* le contenu monte jusqu'en haut de la fenêtre et passe sous la barre du lecteur, qui flotte dessus (voir .topbar) ;
+   la page commence sous la barre grâce au retrait du haut de .view (les en-têtes collés s'arrêtent donc sous la barre) */
+.main {
+  grid-row: 1 / 3; grid-column: 2; position: relative; min-width: 0; min-height: 0;
+  background: var(--bg); overflow: hidden;
+  /* carte arrondie posée dans le cadre noir (style Liner) : elle commence SOUS la barre du lecteur, qui reste sur le
+     noir ; le contenu défile toujours sous la barre, mais il est coupé net au bord arrondi de la carte */
+  margin: 0 8px 8px 0; clip-path: inset(var(--top-h) 0 0 0 round 16px);
+}
+.view {
+  height: 100%; padding: calc(var(--top-h) + var(--s8)) var(--gutter) var(--s12); scroll-padding-top: calc(var(--top-h) + 44px);
+  container-type: inline-size; container-name: view;
+}
+/* la barre de défilement commence sous la barre du lecteur */
+.view::-webkit-scrollbar-track { margin-top: var(--top-h); }
+/* fond du lecteur (pochette floutée et ses couleurs) : derrière le contenu, depuis le haut de la fenêtre */
+.main { isolation: isolate; }
+.main::before, .main::after { bottom: auto; height: var(--th); }
+/* entrée de page : le contenu monte en cascade, bloc par bloc */
+/* « backwards » et non « both » : une fois finie, l’animation lâche le bloc. Gardée active, elle casse le flou (backdrop-filter)
+   de l’en-tête de liste collé : les titres restaient lisibles à travers */
+.view.enter > * { animation: pageIn 200ms var(--ease-out) backwards; }
+.view.enter > :nth-child(2) { animation-delay: 30ms; }
+.view.enter > :nth-child(n + 3) { animation-delay: 60ms; }
+/* en arrière : on retrouve une page connue, elle revient d'un simple fondu, sans cascade (router.js pose data-nav) */
+.view.enter[data-nav='back'] > * { animation: fadeIn 150ms var(--ease-out) backwards; animation-delay: 0s; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(8px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes coverIn { from { opacity: 0; transform: scale(.9); } }
+@keyframes metaIn { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } }
+@keyframes fadeIn { from { opacity: 0; } }
+body:not(.ready) .view { opacity: 0; }
+
+/* barre de recherche : en haut de la page Rechercher (et seulement là).
+   En haut de page elle est transparente (la teinte de la pochette passe dessous, sans rectangle sombre) ;
+   le verre et le filet n'apparaissent qu'une fois la page défilée (.stuck, posé par app.js) */
+.search-bar {
+  position: absolute; z-index: 5; top: var(--top-h); left: 0; right: 12px; height: 64px; padding: 0 var(--gutter);
+  display: none; align-items: center; gap: var(--s4);
+  background: rgb(var(--bg-rgb) / 0); border-bottom: 1px solid transparent;
+  transition: background-color var(--t2) var(--ease), border-color var(--t2) var(--ease), backdrop-filter var(--t2) var(--ease);
+}
+.search-bar.stuck { background: rgb(var(--bg-rgb) / .82); backdrop-filter: blur(20px) saturate(1.4); border-bottom-color: var(--line); }
+body.route-search .search-bar { display: flex; }
+body.route-search .view { padding-top: calc(var(--top-h) + 64px + var(--s6)); }
+.searchbox {
+  display: flex; align-items: center; gap: 10px; flex: 1; max-width: 560px; height: 38px; padding: 0 10px 0 12px;
+  border-radius: 8px; background: rgb(var(--fg) / .07); border: 1px solid transparent; color: var(--text-3); cursor: text;
+  transition: border-color var(--t1) var(--ease), background-color var(--t1) var(--ease);
+}
+.searchbox:hover { background: rgb(var(--fg) / .09); }
+.searchbox:focus-within { border-color: var(--accent); background: var(--bg); color: var(--text-2); }
+.searchbox .ico { width: 17px; height: 17px; }
+.searchbox input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; color: var(--text-1); font-size: 14px; }
+.searchbox input::placeholder { color: var(--text-3); }
+.searchbox input::-webkit-search-cancel-button { display: none; }
+.searchbox input:focus-visible { outline: none; }
+.searchbox:focus-within kbd { visibility: hidden; }
+.search-bar .scope { margin-left: auto; }
+
+/* état (analyse, téléchargement) : une pastille en bas à gauche du contenu */
+.status {
+  position: absolute; z-index: 6; left: var(--s4); bottom: var(--s4); max-width: 60%;
+  padding: 7px 12px; border-radius: 8px; background: var(--bg-overlay); box-shadow: var(--float);
+  font-size: 13px; font-weight: 500; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  animation: rise var(--t3) var(--ease-out);
+}
+.status:empty { display: none; }
+
+/* ---------- panneau ---------- */
+.panel {
+  /* panneau superposé : il glisse au-dessus de la page, et la colonne de la grille ne s'ouvre / ne se ferme
+     que cachée sous lui (shell/panel.js) — aucune page qui saute */
+  position: fixed; z-index: 8; top: var(--top-h); right: 0; bottom: 0; width: var(--panel-w);
+  min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+  background: var(--chrome); border-left: 1px solid var(--line);
+  transform: translateX(calc(100% + 12px)); opacity: 0; visibility: hidden;
+  transition: transform 380ms cubic-bezier(.22, 1, .36, 1), opacity 260ms var(--ease), visibility 0s 380ms;
+}
+body.panel-show .panel { transform: none; opacity: 1; visibility: visible; transition-delay: 0s; }
+.panel-head {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+  width: var(--panel-w); height: 56px; padding: 0 var(--s3) 0 var(--s4);
+}
+.panel-head .seg { flex: 1; max-width: 280px; }
+.panel-head .seg button { flex: 1; }
+.panel-body { flex: 1; min-height: 0; width: calc(var(--panel-w) - 1px); padding: 0 var(--s3) var(--s6); }
+.panel-show .panel-body { animation: rise 420ms var(--ease-out); }
+
+.q-label {
+  display: flex; align-items: center; gap: var(--s2); height: 36px; margin-top: var(--s2); padding: 0 var(--s2);
+  font-size: 13px; font-weight: 700; color: var(--text-1);
+}
+.q-label .text-btn { margin-left: auto; }
+.q-label.now { white-space: nowrap; }
+.q-ctx { font-weight: 400; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-item {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 28px; align-items: center; gap: var(--s3);
+  height: 54px; padding: 0 var(--s1) 0 var(--s2); border-radius: var(--r-1); cursor: pointer;
+  transition: background-color var(--t1) var(--ease);
+}
+.q-item:hover { background: var(--hover); }
+.q-item.current { cursor: default; background: var(--selected); }
+.q-item.current .t-title { color: var(--accent); }
+.q-item.dragging { opacity: .4; }
+.q-item.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.q-thumb { position: relative; width: 40px; height: 40px; border-radius: 5px; overflow: hidden; background: var(--bg-raised); }
+.q-thumb img, .q-thumb .gen { width: 100%; height: 100%; object-fit: cover; }
+.q-thumb .np-bars { position: absolute; inset: 0; display: flex; align-items: center; background: rgb(0 0 0 / .5); }
+.q-dur { font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.q-rm { opacity: 0; }
+.q-item:hover .q-rm { opacity: 1; }
+.q-empty { padding: var(--s2); color: var(--text-3); font-size: 13px; line-height: 18px; }
+
+/* ---------- rail façon Liner : plus large, grands boutons carrés arrondis, gros logo ---------- */
+.sidebar { padding-left: 10px; padding-right: 10px; }
+.rail-top { padding-top: 14px; }
+.nav-item { height: 46px; padding: 0 12px; border-radius: 13px; }
+.nav-item .ico { width: 24px; height: 24px; }
+.rail-top .nav-item { height: 42px; }
+.pl-thumb { width: 34px; height: 34px; border-radius: 9px; margin-left: -6px; }
+.sidebar:not(.expanded) .rail-brand { height: 46px; }
+.sidebar:not(.expanded) .rail-brand .waver-mark { width: 44px; height: 44px; }
+/* sans sa tuile, le logo prend la couleur du texte : blanc sur le cadre noir, noir sur le cadre clair (il y était blanc, invisible) */
+.sidebar:not(.expanded) .rail-brand .waver-mark path { fill: var(--text-1); transform: translate(5px, 6.56px) scale(.04583); } /* plus grand : sans la marge de la tuile */
+/* fenêtre basse : boutons un peu plus serrés, sinon « Nouvelle playlist » passait sur l'icône d'import */
+@media (max-height: 720px) {
+  .nav-item { height: 38px; }
+  .rail-top .nav-item { height: 36px; }
+  .sidebar:not(.expanded) .rail-brand { height: 42px; }
+  .nav + .nav, .nav + .nav-section, .nav-section + .nav { margin-top: 7px; padding-top: 7px; }
+}
+@media (max-height: 660px) { .sidebar:not(.expanded) .playlists { visibility: hidden; } } /* plus la place d'une vignette entière : elles sont dans le menu et la bibliothèque */
+/* badge E centré sur la hauteur des majuscules du titre en cours */
+.lcd-title .xtag, .stage-title .xtag { vertical-align: 2px; }
+
+/* icônes du rail pleines partout, comme Liner : grises au repos, blanches sur la page en cours */
+.sidebar .nav-item .ico.off { display: none; }
+.sidebar .nav-item .ico.on { display: block; }
+/* page : plus de barre de défilement visible (la molette et le pavé tactile défilent toujours) */
+.view { scrollbar-width: none; }
+.view::-webkit-scrollbar { display: none; }
+
+/* playlists dans le rail replié : la pochette seule, centrée, sans fond ni goutte ; au survol elle s'éclaire */
+.sidebar:not(.expanded) .nav-item.pl { padding: 0 3px; background: none; }
+.sidebar:not(.expanded) .nav-item.pl::before { display: none; }
+.sidebar:not(.expanded) .nav-item.pl .pl-thumb { width: 40px; height: 40px; border-radius: 10px; margin: 0; transition: transform var(--t2) var(--spring), filter var(--t1) var(--ease); }
+.sidebar:not(.expanded) .nav-item.pl:hover .pl-thumb { filter: brightness(1.15); transform: scale(1.04); }
+/* l'écran du lecteur centré sur la fenêtre, quelle que soit la largeur des outils à droite ; il rétrécit
+   quand la fenêtre est étroite pour ne pas passer sous les boutons */
+.topbar .lcd { position: absolute; left: calc(50% - var(--side-w) / 2); top: 50%; translate: -50% -50%; width: clamp(260px, calc(100vw - 900px), 520px); }
+.tb-right { grid-column: 3; gap: 2px; }
+@media (max-width: 1180px) { .topbar .lcd { width: clamp(240px, calc(100vw - 760px), 520px); } } /* Sortie et Mini masqués : plus de place */
+
+/* ---------- thème Waver : la lumière ----------
+   Une seule lumière, fixe, en haut à gauche du cadre ; le rail replié et la barre la laissent voir. Avec un fond d'écran, le verre de wall.css garde la main. */
+:root[data-theme='waver'] body:not(.has-wall) { background: var(--frame-light) no-repeat var(--chrome); }
+:root[data-theme='waver'] body:not(.has-wall) .sidebar:not(.expanded) { background-color: transparent; }
+/* titres choisis dans une liste : un voile bleu plutôt qu'un aplat (plusieurs lignes d'affilée feraient un mur de bleu) */
+:root[data-theme='waver'] .trow.sel { background: rgb(76 132 255 / .2); }
+
+/* ---------- thème Blanc : le blanc ressort ----------
+   Le cadre est gris, tout ce qui est posé dessus est blanc et se détache par un filet fin et une ombre courte (--lift) :
+   la page, l'écran du lecteur, la page en cours dans le rail. Avec un fond d'écran, le verre de
+   wall.css garde la main. */
+/* .main est découpée (clip-path) et ne peut pas porter d'ombre : c'est ce calque, juste derrière elle, qui la dessine */
+:root[data-theme='papier'] body:not(.has-wall)::before {
+  content: ''; position: fixed; z-index: 0; left: var(--side-w); top: var(--top-h); right: 8px; bottom: 8px; border-radius: 16px;
+  box-shadow: 0 0 0 1px rgb(16 17 24 / .06), 0 2px 6px rgb(16 17 24 / .04), 0 14px 34px -18px rgb(16 17 24 / .3); pointer-events: none;
+}
+:root[data-theme='papier'] body.panel-open:not(.has-wall)::before { right: calc(8px + var(--panel-w)); }
+:root[data-theme='papier'] body:not(.has-wall) :is(.lcd, .topbar.tinted .lcd) { background: #fff; backdrop-filter: none; box-shadow: var(--lift); }
+:root[data-theme='papier'] .lcd-cover { background: rgb(var(--fg) / .05); }
+:root[data-theme='papier'] .sidebar .nav-item.active:not(.pl) { background: #fff; box-shadow: var(--lift); }
+:root[data-theme='papier'] .sidebar:not(.expanded) .pl-thumb { box-shadow: 0 0 0 .5px rgb(16 17 24 / .12), 0 4px 10px -6px rgb(16 17 24 / .4); }
+:root[data-theme='papier'] .vol-pop { background: rgb(255 255 255 / .94); box-shadow: var(--float); }
+:root[data-theme='papier'] .slider.volbar .knob { background: #fff; box-shadow: 0 0 0 .5px rgb(16 17 24 / .18), 0 2px 6px rgb(16 17 24 / .28); }
+/* file d'attente et paroles : une deuxième carte blanche, posée dans le cadre à côté de la page */
+:root[data-theme='papier'] .panel { right: 8px; bottom: 8px; width: calc(var(--panel-w) - 8px); border-left: 0; border-radius: 16px; background: var(--bg); box-shadow: var(--lift); }
+:root[data-theme='papier'] .panel-body { width: 100%; }

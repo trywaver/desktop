@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" data-kind="{{KIND}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://i.ytimg.com https://yt3.googleusercontent.com; connect-src https://www.youtube.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>{{NAME}}</title>
+<meta name="description" content="Open it in Waver, a free music player for Windows.">
+<meta property="og:site_name" content="Waver">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{NAME}}">
+<meta property="og:description" content="Open it in Waver, a free music player for Windows.">
+<meta property="og:image" content="https://tryrain.fun/assets/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0e0f10">
+<link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+<link rel="preload" href="/assets/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/link.css">
+<script type="module" src="/assets/link.js"></script>
+</head>
+<body>
+<div class="sky" id="sky" aria-hidden="true"></div>
+<header>
+  <a class="logo" href="https://tryrain.fun/"><img src="/assets/logo.svg" alt="" width="30" height="30">Waver</a>
+  <a class="quiet" id="site" href="https://tryrain.fun/" hidden></a>
+</header>
+<main id="main" hidden>
+  <div class="art"><div class="cover" id="cover"></div></div>
+  <div class="body">
+    <p class="kind" id="kind"></p>
+    <h1 id="title"></h1>
+    <p class="by" id="by"></p>
+    <div class="actions">
+      <button class="btn" id="open" type="button"></button>
+      <a class="btn" id="get" href="https://tryrain.fun/" hidden></a>
+      <button class="btn line" id="copy" type="button"></button>
+    </div>
+    <p class="note" id="note" role="status"></p>
+    <ol class="list" id="list" hidden></ol>
+  </div>
+</main>
+<noscript><p class="none">Open this link in Waver: tryrain.fun</p></noscript>
+</body>
+</html>

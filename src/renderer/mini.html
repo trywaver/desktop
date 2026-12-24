@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr" class="mini-html">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' waver:; img-src 'self' waver: data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>Mini-lecteur</title>
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/base.css" />
+  <link rel="stylesheet" href="styles/mini.css" />
+  <script type="module" src="mini.js"></script>
+</head>
+<body class="mini idle">
+  <!-- une seule carte : la ligne du titre, puis les paroles qui s'ouvrent dessous ; la progression suit le bord bas -->
+  <div class="m-card" id="mCard">
+    <div class="m-bg" aria-hidden="true"><img id="mBgA" alt="" draggable="false" /><img id="mBgB" alt="" draggable="false" /></div>
+    <div class="m-shade" aria-hidden="true"></div>
+
+    <div class="m-head">
+      <button class="m-art" id="mArt" title="Ouvrir Waver" aria-label="Ouvrir Waver">
+        <img id="mCover" alt="" draggable="false" />
+        <span class="m-idle" id="mIdle"></span>
+      </button>
+      <div class="m-meta">
+        <b id="mTitle">Rien en lecture</b>
+        <span id="mArtist"></span>
+      </div>
+      <div class="m-ctl">
+        <button class="m-btn like" id="mLike" title="Ajouter aux coups de cœur" aria-label="Ajouter aux coups de cœur"><i data-icon="heart"></i></button>
+        <button class="m-btn" id="mPrev" title="Précédent" aria-label="Précédent"><i data-icon="prev"></i></button>
+        <button class="m-play" id="mPlay" title="Lire" aria-label="Lire"><i data-icon="play"></i></button>
+        <button class="m-btn" id="mNext" title="Suivant" aria-label="Suivant"><i data-icon="next"></i></button>
+        <button class="m-btn x" id="mClose" title="Fermer" aria-label="Fermer"><i data-icon="close"></i></button>
+      </div>
+    </div>
+
+    <div class="m-lyr" id="mLyr" aria-live="off"><div class="m-lines" id="mLines"></div></div>
+
+    <div class="m-bar" id="mBar"><div class="m-fill" id="mFill"></div></div>
+  </div>
+</body>
+</html>

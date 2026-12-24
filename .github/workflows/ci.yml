@@ -1,0 +1,28 @@
+name: Vérifications
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Syntaxe, traductions et tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntaxe de tous les fichiers JS
+        run: node scripts/check-syntax.mjs
+      - name: Traductions (anglais, russe)
+        run: node scripts/check-i18n.mjs
+      # tous les tests hors ligne, y compris les prochains ; « -live » : vrais appels réseau, à lancer à la main.
+      # Rien à installer : ils n'utilisent ni Electron ni les dépendances
+      - name: Tests hors ligne
+        run: node --test $(ls scripts/test-*.mjs | grep -v -- '-live')

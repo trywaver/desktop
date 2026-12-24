@@ -1,0 +1,28 @@
+name: Translation
+description: A wrong, missing or awkward text · Une traduction à corriger · Ошибка в переводе
+labels: ["i18n"]
+body:
+  - type: dropdown
+    id: lang
+    attributes:
+      label: Language
+      options:
+        - English
+        - Français
+        - Русский
+        - A new language
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where, and what does it say now?
+      description: The screen and the current text (a screenshot helps).
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What should it say?
+    validations:
+      required: true

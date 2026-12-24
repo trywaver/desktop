@@ -1,0 +1,182 @@
+/* Pochettes Waver (ui/mix-cover.js, docs/DESIGN.md §9) : Daily Mix en trame de points, collections, playlists.
+   Commun : l'aplat de la palette (--f), l'encre (--i), l'accent (--a) ; le bandeau de tête (étiquette en capitales
+   larges, numéro derrière la barre inclinée, filet) ; le bloc de texte en Archivo gras sur la marge de 7 % ; un grain
+   de papier fixe. Tailles en cqw : la pochette garde ses proportions de la vignette à l'en-tête de page. Rien ne
+   bouge, ni au repos ni au survol (la carte s'éclaire doucement : views.css → .fcard). */
+.mix-art {
+  position: absolute; inset: 0; container-type: inline-size; overflow: hidden; isolation: isolate;
+}
+.mix-art img, .mix-art .gen { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.mix-art .card-play { z-index: 6; }
+
+.ca { --m: 7cqw; background: var(--f); color: var(--i); }
+.ca .ca-frame { position: absolute; overflow: hidden; background: color-mix(in srgb, var(--f), #000 25%); }
+
+/* bandeau de tête : étiquette à gauche, numéro à droite, filet dessous */
+.ca-mast {
+  position: absolute; z-index: 4; left: var(--m); right: var(--m); top: 6.5cqw;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 2cqw;
+  padding-bottom: 2.2cqw; border-bottom: max(1px, .3cqw) solid color-mix(in srgb, var(--i) 32%, transparent);
+  font-family: var(--font-brand); font-weight: 700; font-size: 3.5cqw; line-height: 1; white-space: nowrap;
+}
+.ca-label { font-stretch: 125%; letter-spacing: .2em; text-transform: uppercase; }
+.ca-no { display: inline-flex; align-items: center; gap: 1.6cqw; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+/* la barre inclinée de Waver (13°, comme les titres de rubrique), à l'accent, devant le numéro */
+.ca-no i { width: .9cqw; height: 3.4cqw; background: var(--a); transform: skewX(-13deg); border-radius: .2cqw; }
+
+/* grain de papier : une seule petite image, fixe, en surimpression douce */
+.ca-grain {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: .16; mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px 180px;
+}
+
+/* ---- catégorie (en-tête de sa page) : la bichromie en carré, le nom en capitales étroites comme une affiche ---- */
+.ed-genre { --m: 7cqw; --i: #fff; background: var(--cat); color: #fff; }
+.ed-name {
+  position: absolute; z-index: 4; left: var(--m); right: var(--m); bottom: 6.5cqw; margin: 0;
+  font-family: var(--font-brand); font-stretch: 75%; font-weight: 800; font-size: 17cqw; line-height: .88; text-transform: uppercase; text-wrap: balance;
+  text-shadow: 0 .6cqw 3cqw rgb(0 0 0 / .18);
+}
+
+/* ---- playlist avec une à trois pochettes : un aplat, une image posée à droite, du vide ---- */
+.ca-minimal .ca-frame { right: var(--m); top: 20cqw; width: 45cqw; aspect-ratio: 1; box-shadow: 0 3cqw 7cqw -3.5cqw rgb(0 0 0 / .45); }
+
+/* ---- collections : le bandeau, l'icône en très grand qui déborde à droite (cadrage d'affiche), le nom en grand ---- */
+.ca-title {
+  position: absolute; z-index: 4; left: var(--m); right: var(--m); bottom: 6.5cqw; margin: 0;
+  font-family: var(--font-brand); font-weight: 800; font-size: 11cqw; line-height: .98; letter-spacing: -.035em; text-wrap: balance;
+}
+
+/* ---- playlists sans image : le nom en grand, ou une pochette posée dans le vide (famille minimal) ---- */
+.ca-title.beside { right: 30cqw; font-size: 8.4cqw; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.ca-playlist .ca-title:not(.beside) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+
+/* ---------- Pochettes aux couleurs du fond (réglage « wallSync », app.js → updateCoverSync) ----------
+   Chaque palette garde son caractère (claire, profonde, sombre, chaude…) mais prend la teinte dominante du fond
+   d'écran (--sync-h) ; --sync-s adoucit tout si le fond est presque gris. Les cartes restent différentes entre
+   elles, et s'accordent au fond au lieu de jurer avec lui. Le pied des cartes de l'accueil (--fc) suit. */
+body.cover-sync {
+  --sh: var(--sync-h, 230);
+  --ss: var(--sync-s, 1);
+}
+body.cover-sync .mix-art.ca[data-pal] { transition: background-color .6s var(--ease); }
+body.cover-sync [data-pal="outremer"] { --f: hsl(var(--sh) calc(62% * var(--ss)) 40%) !important; --i: hsl(var(--sh) 30% 95%) !important; --a: hsl(calc(var(--sh) + 35) calc(90% * var(--ss)) 64%) !important; }
+body.cover-sync [data-pal="os"]       { --f: hsl(var(--sh) calc(28% * var(--ss)) 88%) !important; --i: hsl(var(--sh) 25% 10%) !important; --a: hsl(var(--sh) calc(72% * var(--ss)) 46%) !important; }
+body.cover-sync [data-pal="abricot"]  { --f: hsl(calc(var(--sh) + 14) calc(68% * var(--ss)) 66%) !important; --i: hsl(var(--sh) 40% 9%) !important; --a: hsl(calc(var(--sh) - 30) calc(70% * var(--ss)) 36%) !important; }
+body.cover-sync [data-pal="sang"]     { --f: hsl(var(--sh) calc(52% * var(--ss)) 22%) !important; --i: hsl(var(--sh) 40% 92%) !important; --a: hsl(calc(var(--sh) + 40) calc(85% * var(--ss)) 60%) !important; }
+body.cover-sync [data-pal="graphite"] { --f: hsl(var(--sh) calc(14% * var(--ss)) 10%) !important; --i: hsl(var(--sh) 20% 94%) !important; --a: hsl(var(--sh) calc(85% * var(--ss)) 60%) !important; }
+body.cover-sync [data-pal="mousse"]   { --f: hsl(calc(var(--sh) - 18) calc(32% * var(--ss)) 24%) !important; --i: hsl(calc(var(--sh) - 18) 40% 90%) !important; --a: hsl(calc(var(--sh) + 20) calc(80% * var(--ss)) 68%) !important; }
+body.cover-sync [data-pal="lilas"]    { --f: hsl(calc(var(--sh) + 18) calc(58% * var(--ss)) 78%) !important; --i: hsl(calc(var(--sh) + 18) 45% 13%) !important; --a: hsl(calc(var(--sh) - 10) calc(85% * var(--ss)) 52%) !important; }
+body.cover-sync [data-pal="glace"]    { --f: hsl(var(--sh) calc(32% * var(--ss)) 86%) !important; --i: hsl(var(--sh) 45% 10%) !important; --a: hsl(var(--sh) calc(85% * var(--ss)) 50%) !important; }
+body.cover-sync [data-pal="nuit"]     { --f: hsl(var(--sh) calc(48% * var(--ss)) 14%) !important; --i: hsl(var(--sh) 60% 94%) !important; --a: hsl(calc(var(--sh) + 20) calc(85% * var(--ss)) 72%) !important; }
+/* pied des cartes « Pour toi » : la version sombre de la palette de leur pochette */
+body.cover-sync .fcard.toned:has([data-pal="outremer"]) { --fc: hsl(var(--sh) calc(55% * var(--ss)) 22%) !important; }
+body.cover-sync .fcard.toned:has([data-pal="os"])       { --fc: hsl(var(--sh) calc(18% * var(--ss)) 22%) !important; }
+body.cover-sync .fcard.toned:has([data-pal="abricot"])  { --fc: hsl(calc(var(--sh) + 10) calc(45% * var(--ss)) 24%) !important; }
+body.cover-sync .fcard.toned:has([data-pal="sang"])     { --fc: hsl(var(--sh) calc(50% * var(--ss)) 14%) !important; }
+body.cover-sync .fcard.toned:has([data-pal="graphite"]) { --fc: hsl(var(--sh) calc(14% * var(--ss)) 14%) !important; }
+body.cover-sync .fcard.toned:has([data-pal="mousse"])   { --fc: hsl(calc(var(--sh) - 18) calc(30% * var(--ss)) 15%) !important; }
+body.cover-sync .fcard.toned:has([data-pal="lilas"])    { --fc: hsl(calc(var(--sh) + 18) calc(35% * var(--ss)) 30%) !important; }
+body.cover-sync .fcard.toned:has([data-pal="glace"])    { --fc: hsl(var(--sh) calc(28% * var(--ss)) 24%) !important; }
+body.cover-sync .fcard.toned:has([data-pal="nuit"])     { --fc: hsl(var(--sh) calc(46% * var(--ss)) 15%) !important; }
+
+/* ---- « playlists sur mesure » (ui/mix-cover.js → fluid) : Daily Mix et collections ----
+   Un tissu de couleur : de larges bandes fondues en diagonale (quatre teintes d'une même famille, sens selon le mix),
+   un pli soyeux par-dessus (une crête claire puis un creux sombre, en lumière douce), le titre au centre (Inter
+   semi-gras), les artistes en bas à gauche, la marque Waver en haut à droite. Survol : le tissu tourne et s'approche. */
+.pz { background: var(--a); color: #fff; }
+.pz::before {
+  content: ''; position: absolute; inset: -28%; z-index: 0; transform: rotate(var(--rot)); transition: transform 1.8s var(--ease-out);
+  background:
+    radial-gradient(130% 30% at var(--x1) 34%, var(--b), transparent 72%),
+    radial-gradient(120% 28% at var(--x2) 66%, var(--c), transparent 72%),
+    radial-gradient(80% 50% at 0% 0%, var(--a), transparent 70%),
+    linear-gradient(var(--ang), var(--a), var(--b) 42%, var(--c) 72%, var(--d));
+  filter: blur(2.5cqw);
+}
+.pz::after {
+  content: ''; position: absolute; inset: -40%; z-index: 0; pointer-events: none; mix-blend-mode: soft-light;
+  transform: rotate(calc(32deg - var(--rot)));
+  background: linear-gradient(180deg, transparent 32%, rgb(255 255 255 / .75) 44%, rgb(255 255 255 / .1) 52%, rgb(0 0 0 / .4) 61%, transparent 74%);
+  filter: blur(3cqw);
+}
+.fcard:hover .pz::before { transform: rotate(calc(var(--rot) + 6deg)) scale(1.06); }
+.pz-brand { position: absolute; z-index: 2; top: 5.5cqw; right: 5.5cqw; display: flex; align-items: center; gap: 1.2cqw; font: 700 5.6cqw/1 var(--font-ui); letter-spacing: -.03em; }
+.pz-brand .waver-mark { width: 5.4cqw; height: 5.4cqw; }
+.pz-title {
+  position: absolute; z-index: 2; inset: 0 7cqw; display: grid; place-items: center; margin: 0; text-align: center;
+  font: 600 var(--ts)/1.06 var(--font-ui); letter-spacing: -.025em; text-wrap: balance; text-shadow: 0 .3cqw 2.4cqw rgb(0 0 0 / .08);
+}
+.pz-names {
+  position: absolute; z-index: 2; left: 6.5cqw; right: 6.5cqw; bottom: 6cqw; margin: 0; font: 500 5.4cqw/1.28 var(--font-ui);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+
+/* ---- classements « Top 100 » (ui/mix-cover.js → chartArt) : carte claire, « Top 100 » et la marque en haut, le pays
+   en gras, une grille de 6 × 4 carrés aux couleurs du drapeau ---- */
+.chart100 { background: #f6f6f7; color: #111114; }
+.c100-head { position: absolute; left: 4cqw; right: 4cqw; top: 3.6cqw; display: flex; align-items: center; justify-content: space-between; }
+.c100-head b { font: 500 10.5cqw/1 var(--font-ui); letter-spacing: -.035em; }
+.c100-head .waver-mark { width: 7.5cqw; height: 7.5cqw; }
+.c100-place { position: absolute; left: 4cqw; right: 4cqw; top: 17cqw; margin: 0; font: 600 11cqw/1.1 var(--font-ui); letter-spacing: -.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c100-grid { position: absolute; left: 4cqw; right: 4cqw; top: 35cqw; bottom: 4cqw; display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(4, 1fr); }
+.c100-grid i { display: block; }
+
+/* ---- bichromie (tuiles et en-têtes de catégorie) : la photo sur toute la surface, passée par le filtre SVG de sa
+   catégorie (ui/mix-cover.js → duoDefs) : ombres → teinte foncée, clairs → teinte vive (celle de l'aplat), tons moyens
+   relevés. Avant l'arrivée de la photo, l'aplat vif seul ---- */
+.duo {
+  position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; opacity: 0;
+  transition: opacity .5s var(--ease), transform .6s var(--ease-out);
+}
+.duo.in { opacity: 1; }
+.duo-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+
+/* ---- sélections (ui/selection-art.js) : « Les indispensables », « Radio » et « Hits » ----
+   Trois mises en page franches, sans dégradé ni lueur : des aplats, une photo, un nom. Le signe de Waver, la barre
+   inclinée à 13°, découpe les trois bandes des « Hits ». */
+.sel { --ink: #101013; background: var(--sel, #d9dde3); color: var(--ink); transition: background-color .5s var(--ease); }
+.sel .waver-mark { width: 7.6cqw; height: 7.6cqw; }
+.sel-top { position: absolute; z-index: 4; left: 5cqw; right: 5.5cqw; top: 4.6cqw; display: flex; align-items: center; justify-content: space-between; }
+.sel-top b { font: 800 6.4cqw/1 var(--font-brand); font-stretch: 118%; letter-spacing: .03em; text-transform: uppercase; }
+.sel-face { position: absolute; overflow: hidden; background: color-mix(in srgb, var(--sel, #d9dde3), #000 14%); }
+.sel-face i { position: absolute; inset: 0; display: grid; place-items: center; font: 700 20cqw/1 var(--font-brand); opacity: .22; }
+.mix-art .sel-face img { object-position: 50% 25%; }
+.sel-face img.late { opacity: 0; transition: opacity .35s var(--ease); }
+.sel-face img.late.in { opacity: 1; }
+.sel-name { margin: 0; font: 800 var(--ns, 10cqw)/1.04 var(--font-brand); letter-spacing: -.03em; overflow: hidden; }
+
+/* « Les indispensables » : bandeau clair en haut (37 %), puis la photo, bord net */
+.sel-this { background: var(--sel, #dde3ea); color: #121216; }
+.sel-this .sel-face { inset: 37% 0 0; background: none; }
+.sel-this .sel-face i { font: 700 44cqw/1 var(--font-ui); opacity: .16; }
+.sel-head { position: absolute; z-index: 2; left: 6cqw; right: 6cqw; top: 18.5cqw; margin: 0; font: 600 9cqw/1.1 var(--font-ui); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sel-brand { position: absolute; z-index: 2; top: 4.6cqw; right: 5cqw; display: flex; align-items: center; gap: 1cqw; font: 700 4.8cqw/1 var(--font-ui); letter-spacing: -.03em; }
+.sel-brand .waver-mark { width: 4.6cqw; height: 4.6cqw; }
+
+.sel-radio .sel-face { border-radius: 50%; }
+.sel-radio .lead { z-index: 2; left: 23cqw; top: 17.5cqw; width: 54cqw; height: 54cqw; box-shadow: 0 0 0 1.5cqw var(--sel, #d9dde3); transition: box-shadow .5s var(--ease); }
+.sel-radio .left, .sel-radio .right { top: 26.5cqw; width: 36cqw; height: 36cqw; }
+.sel-radio .left { left: -4cqw; }
+.sel-radio .right { right: -4cqw; }
+.sel-radio .sel-name { position: absolute; left: 6cqw; right: 6cqw; bottom: 5.4cqw; text-wrap: balance; }
+
+/* « Aimés mais oubliés » : photo en noir sur l'aplat, titre dessous */
+.sel-lost { --sel: #f0a062; color: #1d1612; }
+.sel-print { position: absolute; inset: 17cqw 0 33cqw; overflow: hidden; }
+.sel-lost .sel-face { inset: 0; background: none; mix-blend-mode: multiply; }
+.mix-art.sel-lost .sel-face img { filter: grayscale(1) contrast(1.12) brightness(1.12); object-position: 50% 20%; }
+.sel-lost .sel-name { --ns: 12.4cqw; position: absolute; left: 5cqw; right: 5cqw; bottom: 4.4cqw; text-wrap: balance; }
+
+.sel-hits { background: var(--b); color: var(--i); }
+.sel-strips { position: absolute; inset: 17cqw -12cqw 24cqw; display: flex; gap: 2.4cqw; }
+.sel-strips > span { position: relative; flex: 1; overflow: hidden; background: var(--c); transform: skewX(-13deg); }
+.sel-strips .sel-face { inset: 0 -9cqw; background: none; transform: skewX(13deg); mix-blend-mode: multiply; }
+.mix-art .sel-strips img { filter: grayscale(1) contrast(1.12) brightness(1.12); object-position: 50% 20%; }
+.sel-strips .sel-face i { color: #000; opacity: .18; }
+.sel-word { position: absolute; z-index: 3; left: 5cqw; right: 3cqw; bottom: 4.4cqw; margin: 0; white-space: nowrap; font: 900 var(--ws)/.74 var(--font-brand); font-stretch: 88%; letter-spacing: -.045em; }
+.sel-hits.wide .sel-word, .sel-word.wide { font-stretch: 118%; }
+.sel-word.probe { left: 0; right: auto; bottom: auto; top: -999px; visibility: hidden; }
+
+/* carte d'une sélection : deux lignes de texte sous le titre */
+.card-sub.two { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
